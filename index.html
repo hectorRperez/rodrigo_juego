@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08141a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Evo Warrior" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="Evolution of a Warrior: sobrevive, caza, duerme y evoluciona. Un juego web pixel art para WebJam." />
+  <title>Evolution of a Warrior | WebJam</title>
+
+  <link rel="icon" type="image/png" href="assets/ui/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/ui/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" as="image" href="assets/bg/underwater.png" />
+  <link rel="preload" as="image" href="assets/ui/title.png" />
+  <link rel="preload" as="image" href="assets/ui/btn-start.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="page-decor" aria-hidden="true"></div>
+
+  <main id="app" class="app" aria-label="Evolution of a Warrior">
+
+    <!-- =====================================================
+         PANTALLA DE INICIO
+         ===================================================== -->
+    <section id="screen-title" class="screen screen--title is-active">
+      <div class="bg bg--water bg--title" aria-hidden="true"></div>
+      <div class="title-vignette" aria-hidden="true"></div>
+      <div class="particles particles--title" id="title-particles" aria-hidden="true"></div>
+
+      <button id="btn-sound-title" class="sound-toggle sound-toggle--title" type="button"
+              aria-label="Silenciar sonido" title="Sonido">SFX</button>
+
+      <div class="title-card">
+        <img class="game-logo" src="assets/ui/title.png"
+             alt="Evolution of a Warrior" draggable="false" />
+        <p class="title-claim">SOBREVIVE | CAZA | EVOLUCIONA</p>
+
+        <button id="btn-start" class="start-button" type="button" aria-label="Iniciar partida">
+          <img src="assets/ui/btn-start.png" alt="" draggable="false" />
+        </button>
+        <p id="title-save-label" class="title-save-label is-hidden">CONTINUA TU PARTIDA</p>
+
+        <button id="btn-new" class="text-button is-hidden" type="button">NUEVA PARTIDA</button>
+
+        <p id="title-best" class="title-best is-hidden"></p>
+      </div>
+
+      <footer class="title-footer">
+        <span>WEBJAM | PROYECTO DE DESARROLLO WEB</span>
+        <span class="title-footer__dot">|</span>
+        <span>HECHO CON HTML, CSS Y JS VANILLA</span>
+      </footer>
+    </section>
+
+    <!-- =====================================================
+         JUEGO (HOME)
+         ===================================================== -->
+    <section id="screen-game" class="screen screen--game" aria-label="Tu criatura">
+      <div id="bg-land" class="bg bg--land" aria-hidden="true"></div>
+      <div id="bg-water" class="bg bg--water" aria-hidden="true"></div>
+      <div class="scene-shade" aria-hidden="true"></div>
+      <div class="night-layer" id="night-layer" aria-hidden="true"></div>
+      <div class="particles particles--game" id="game-particles" aria-hidden="true"></div>
+
+      <header class="hud-top">
+        <div class="hud-chips">
+          <span id="day-chip" class="chip">DIA 1</span>
+          <span id="stage-chip" class="chip chip--accent">ETAPA 1</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-help" class="hud-icon" type="button" aria-label="Como jugar" title="Como jugar">?</button>
+          <button id="btn-sound" class="sound-toggle" type="button"
+                  aria-label="Silenciar sonido" title="Sonido">SFX</button>
+        </div>
+      </header>
+
+      <div class="xp-hud" aria-label="Progreso de evolucion">
+        <span class="xp-label">EVO</span>
+        <div class="xp-track">
+          <img id="xp-bar" class="xp-bar" src="assets/xp/xp-6.png" alt="" draggable="false" />
+        </div>
+      </div>
+
+      <div class="hearts-hud">
+        <img id="hearts" class="hearts" src="assets/hearts/hearts-1.png"
+             alt="Vida: 4 de 4 corazones" draggable="false" />
+      </div>
+
+      <button id="btn-sleep" class="sun-button" type="button" aria-label="Dormir">
+        <img id="btn-sleep-img" src="assets/ui/btn-sleep.png" alt="" draggable="false" />
+        <span class="button-glow" aria-hidden="true"></span>
+      </button>
+
+      <button id="btn-heal" class="side-button side-button--heal" type="button" aria-label="Curarse">
+        <img src="assets/ui/btn-heal.png" alt="" draggable="false" />
+      </button>
+
+      <button id="btn-fight" class="side-button side-button--fight" type="button" aria-label="Pelear">
+        <img src="assets/ui/btn-fight.png" alt="" draggable="false" />
+        <span class="cooldown-badge is-hidden" id="fight-cooldown">0</span>
+      </button>
+
+      <div id="pet" class="pet" aria-live="off">
+        <div class="pet-shadow" aria-hidden="true"></div>
+        <img id="pet-img" class="pet-img" src="assets/player/stage1-base.png"
+             alt="Tu criatura" draggable="false" />
+        <div id="zzz" class="zzz" aria-hidden="true">
+          <span>z</span><span>z</span><span>Z</span>
+        </div>
+      </div>
+
+      <div class="food-hud" aria-label="Saciedad">
+        <div class="food-bar" id="food-bar">
+          <span class="food-seg is-on"></span>
+          <span class="food-seg is-on"></span>
+          <span class="food-seg is-on"></span>
+          <span class="food-seg is-on"></span>
+        </div>
+        <span class="food-label">SACIEDAD</span>
+      </div>
+
+      <div class="hotbar-wrap">
+        <div class="hotbar" id="hotbar">
+          <div class="hotbar-slots" id="hotbar-slots" aria-label="Acceso rapido">
+            <!-- 3 espacios generados por JS -->
+          </div>
+          <button id="btn-inventory" class="backpack-button" type="button" aria-label="Abrir inventario">
+            <img src="assets/ui/backpack.png" alt="" draggable="false" />
+          </button>
+        </div>
+      </div>
+
+      <p id="hint" class="game-hint">TOCA UN PEZ DE LA BARRA PARA COMER</p>
+
+      <div id="toasts" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+    </section>
+
+    <!-- =====================================================
+         OVERLAY: INVENTARIO
+         ===================================================== -->
+    <div id="overlay-inventory" class="overlay" role="dialog" aria-modal="true"
+         aria-label="Inventario" aria-hidden="true">
+      <div class="overlay-backdrop" data-close="inventory"></div>
+      <div class="inventory-shell">
+        <div class="inventory-panel">
+          <img class="inventory-art" src="assets/ui/inventory-open.png" alt="" draggable="false" />
+          <div id="inventory-grid" class="inventory-grid"></div>
+          <button class="back-button" type="button" data-close="inventory" aria-label="Volver">
+            <img src="assets/ui/btn-back.png" alt="Volver" draggable="false" />
+          </button>
+        </div>
+        <div class="inventory-meta">
+          <p class="inventory-count"><span id="inventory-count">0</span> / 10 PECES</p>
+          <p class="inventory-hint">TOCA UN PEZ PARA COMERTELO</p>
+          <p class="inventory-empty is-hidden" id="inventory-empty">AUN NO HAS PESCADO NADA. ¡VE A PELEAR!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         OVERLAY: PELEA
+         ===================================================== -->
+    <div id="overlay-battle" class="overlay overlay--battle" role="dialog" aria-modal="true"
+         aria-label="Pelea" aria-hidden="true">
+      <div class="battle-bg" aria-hidden="true"></div>
+      <div class="battle-shade" aria-hidden="true"></div>
+      <div id="battle-field" class="battle-field"></div>
+      <img id="battle-player" class="battle-player" src="assets/player/stage1-fight.png"
+           alt="" draggable="false" aria-hidden="true" />
+
+      <img id="battle-hearts" class="battle-hearts" src="assets/hearts/hearts-1.png" alt="Vida" />
+      <div id="battle-timer" class="battle-timer" role="timer" aria-label="Tiempo restante">20s</div>
+      <button id="btn-battle-exit" class="battle-exit" type="button" aria-label="Salir de la pelea">X</button>
+
+      <div id="battle-hint" class="battle-hint">
+        TOCA LOS PECES | ESQUIVA AL DEPREDADOR
+      </div>
+      <div id="battle-floaters" class="battle-floaters" aria-hidden="true"></div>
+      <div id="battle-flash" class="battle-flash" aria-hidden="true"></div>
+    </div>
+
+    <!-- =====================================================
+         OVERLAY: RESULTADO DE PELEA
+         ===================================================== -->
+    <div id="overlay-result" class="overlay" role="dialog" aria-modal="true"
+         aria-label="Resultado de la pelea" aria-hidden="true">
+      <div class="overlay-backdrop" data-close="result"></div>
+      <div class="pixel-panel result-panel">
+        <p class="panel-eyebrow" id="result-eyebrow">FIN DE LA CACERIA</p>
+        <h2 class="panel-title" id="result-title">¡BUENA PELEA!</h2>
+        <div class="result-rows">
+          <div class="result-row"><span>PECES ATRAPADOS</span><strong id="result-fish">0</strong></div>
+          <div class="result-row"><span>EXPERIENCIA</span><strong id="result-xp">+0</strong></div>
+          <div class="result-row"><span>GOLPES RECIBIDOS</span><strong id="result-damage">0</strong></div>
+        </div>
+        <p class="panel-note" id="result-note">Los peces van a tu inventario.</p>
+        <button id="btn-result-back" class="back-button back-button--panel" type="button" aria-label="Volver">
+          <img src="assets/ui/btn-back.png" alt="Volver" draggable="false" />
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         OVERLAY: EVOLUCION
+         ===================================================== -->
+    <div id="overlay-evolve" class="overlay overlay--evolve" role="dialog" aria-modal="true"
+         aria-label="Evolucion" aria-hidden="true">
+      <div class="evolve-burst" aria-hidden="true"></div>
+      <div class="evolve-rays" aria-hidden="true"></div>
+      <div class="evolve-content">
+        <p class="panel-eyebrow" id="evolve-eyebrow">LA EVOLUCION CONTINUA</p>
+        <h2 class="evolve-title">¡EVOLUCION!</h2>
+        <div class="evolve-stage">
+          <img id="evolve-img" src="assets/player/stage2-base.png" alt="" draggable="false" />
+        </div>
+        <h3 id="evolve-name" class="evolve-name">ESPINOSAURIO</h3>
+        <p id="evolve-tag" class="evolve-tag">SENOR DE LAS ORILLAS</p>
+        <p id="evolve-desc" class="evolve-desc"></p>
+        <button id="btn-evolve" class="primary-button" type="button">CONTINUAR</button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         OVERLAY: INTRO / TUTORIAL
+         ===================================================== -->
+    <div id="overlay-intro" class="overlay" role="dialog" aria-modal="true"
+         aria-label="Como jugar" aria-hidden="true">
+      <div class="overlay-backdrop"></div>
+      <div class="pixel-panel intro-panel">
+        <p class="panel-eyebrow">TU VIAJE COMIENZA</p>
+        <h2 class="panel-title">SOBREVIVE Y EVOLUCIONA</h2>
+        <ul class="intro-list">
+          <li><span class="intro-icon">1</span><span><strong>Come.</strong> Toca un pez de la barra o del inventario para recuperar saciedad.</span></li>
+          <li><span class="intro-icon">2</span><span><strong>Caza.</strong> En <em>Pelea</em> toca los peces para atraparlos y gana experiencia.</span></li>
+          <li><span class="intro-icon">3</span><span><strong>Descansa.</strong> Toca el sol para dormir, recuperar vida y pasar el dia.</span></li>
+          <li><span class="intro-icon">4</span><span><strong>Evoluciona.</strong> Llena la barra EVO para convertirte en una criatura mas poderosa.</span></li>
+        </ul>
+        <p class="panel-note">El depredador aparece en las peleas. ¡Tocalo antes de que te alcance!</p>
+        <button id="btn-intro-start" class="primary-button" type="button">¡ENTENDIDO!</button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         OVERLAY: GAME OVER
+         ===================================================== -->
+    <div id="overlay-gameover" class="overlay" role="dialog" aria-modal="true"
+         aria-label="Fin de la partida" aria-hidden="true">
+      <div class="overlay-backdrop"></div>
+      <div class="pixel-panel gameover-panel">
+        <p class="panel-eyebrow" id="gameover-eyebrow">TU INSTINTO SE APAGO</p>
+        <h2 class="panel-title panel-title--danger">HAS CAIDO</h2>
+        <p class="gameover-copy">La evolucion exige mas de ti. Vuelve a intentarlo y llega mas lejos.</p>
+        <div class="result-rows" id="gameover-stats">
+          <div class="result-row"><span>DIAS SOBREVIVIDOS</span><strong id="go-days">1</strong></div>
+          <div class="result-row"><span>ETAPA ALCANZADA</span><strong id="go-stage">1</strong></div>
+          <div class="result-row"><span>PECES ATRAPADOS</span><strong id="go-fish">0</strong></div>
+        </div>
+        <p class="panel-note" id="gameover-record"></p>
+        <div class="button-row">
+          <button id="btn-restart" class="primary-button" type="button">REINTENTAR</button>
+          <button id="btn-menu" class="secondary-button" type="button">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rotate-note" aria-hidden="true">
+      GIRA TU DISPOSITIVO
+      <span>Este juego esta pensado para jugar en vertical.</span>
+    </div>
+
+  </main>
+
+  <noscript>
+    <p class="noscript">Este juego necesita JavaScript activado para funcionar.</p>
+  </noscript>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/game.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Página no encontrada | Evolution of a Warrior</title>
+  <style>
+    @font-face {
+      font-family: "Minecraft";
+      src: url("/assets/font/Minecraft.ttf") format("truetype");
+      font-display: swap;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        linear-gradient(rgba(4, 10, 14, 0.78), rgba(4, 10, 14, 0.9)),
+        url("/assets/bg/underwater.png") center / cover no-repeat;
+      color: #fff1df;
+      font-family: "Minecraft", system-ui, monospace;
+      text-align: center;
+    }
+    .card {
+      width: min(92vw, 460px);
+      padding: 32px 24px;
+      background: linear-gradient(180deg, #553024, #3a2017);
+      border: 4px solid #1b0e0a;
+      box-shadow:
+        0 0 0 4px #b55c47,
+        0 0 0 8px #1b0e0a,
+        0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+    img { width: 78%; max-width: 320px; image-rendering: pixelated; }
+    h1 {
+      margin: 22px 0 4px;
+      font-size: clamp(44px, 14vw, 72px);
+      line-height: 1;
+      color: #ffe0b4;
+      text-shadow: 0 4px 0 #1b0e0a;
+    }
+    p {
+      margin: 0 auto;
+      max-width: 34ch;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(255, 241, 223, 0.78);
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 24px;
+      min-height: 48px;
+      padding: 12px 22px;
+      background: linear-gradient(180deg, #ffe1aa, #efbb7a);
+      color: #2a1710;
+      border: 3px solid #1b0e0a;
+      box-shadow: 0 5px 0 #8d4a2f;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    a:active { transform: translateY(3px); box-shadow: 0 2px 0 #8d4a2f; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/assets/ui/title.png" alt="Evolution of a Warrior" />
+    <h1>404</h1>
+    <p>Esta página no existe o cambió de lugar. El camino de vuelta a la evolución está aquí abajo.</p>
+    <a href="/">Volver al juego</a>
+  </main>
+</body>
+</html>
