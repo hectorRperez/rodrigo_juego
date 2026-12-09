@@ -117,7 +117,7 @@ img {
   isolation: isolate;
 }
 
-@media (min-width: 700px) {
+@media (min-width: 700px) and (max-aspect-ratio: 4/3) {
   .app {
     width: min(calc(92dvh * 9 / 16), 520px);
     height: min(92dvh, 940px);
@@ -145,6 +145,10 @@ img {
 .screen.is-active {
   opacity: 1;
   visibility: visible;
+}
+
+.screen--game {
+  touch-action: none;
 }
 
 /* ---------------------------------------------------------
@@ -674,61 +678,59 @@ img {
 }
 
 /* ---------------------------------------------------------
-   Criatura
+   Criatura (anclada por los pies, se mueve por el home)
    --------------------------------------------------------- */
 .pet {
   position: absolute;
-  left: 50%;
-  bottom: 35.5%;
-  width: 100%;
+  left: var(--pet-x, 50%);
+  top: var(--pet-y, 64.5%);
+  width: 0;
+  height: 0;
   transform: translateX(-50%);
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
   z-index: 12;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pet.is-dragging {
+  cursor: grabbing;
 }
 
 .pet-shadow {
   position: absolute;
-  bottom: calc(var(--u) * -6);
-  width: 45%;
-  height: calc(var(--u) * 18);
+  left: 50%;
+  bottom: calc(var(--u) * -2);
+  width: var(--shadow-w, calc(var(--u) * 90));
+  height: calc(var(--u) * 14);
+  transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(ellipse, rgba(0, 0, 0, 0.5), transparent 68%);
   filter: blur(2px);
+  pointer-events: none;
 }
 
 .pet-img {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
   display: block;
   width: calc(var(--u) * 172);
   height: auto;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
   filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 5) rgba(0, 0, 0, 0.38));
-  transform-origin: 50% 92%;
   animation: pet-idle 3.4s ease-in-out infinite;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease;
+  pointer-events: auto;
 }
 
-.stage-2 .pet-img {
-  width: calc(var(--u) * 300);
-}
-
-.stage-3 .pet-img {
-  width: calc(var(--u) * 206);
+.pet-img.is-walk {
+  animation: none;
 }
 
 .is-sleeping .pet-img {
   animation: pet-sleep 4.2s ease-in-out infinite;
-}
-
-.stage-1.is-sleeping .pet-img,
-.stage-2.is-sleeping .pet-img {
-  width: calc(var(--u) * 200);
-}
-
-.stage-3.is-sleeping .pet-img {
-  width: calc(var(--u) * 178);
 }
 
 .pet.is-swapping .pet-img {
@@ -741,25 +743,27 @@ img {
 }
 
 @keyframes pet-idle {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(calc(var(--u) * -4)) scaleY(1.008); }
+  0%, 100% { transform: translateX(-50%) translateY(0) scaleY(1); }
+  50% { transform: translateX(-50%) translateY(calc(var(--u) * -4)) scaleY(1.008); }
 }
 
 @keyframes pet-sleep {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.018) translateY(calc(var(--u) * -2)); }
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.018) translateY(calc(var(--u) * -2)); }
 }
 
 @keyframes pet-pop {
-  0% { transform: scale(0.7) translateY(calc(var(--u) * 10)); opacity: 0; }
-  60% { transform: scale(1.06) translateY(0); opacity: 1; }
-  100% { transform: scale(1); }
+  0% { transform: translateX(-50%) scale(0.7) translateY(calc(var(--u) * 10)); opacity: 0; }
+  60% { transform: translateX(-50%) scale(1.06) translateY(0); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); }
 }
 
 .zzz {
   position: absolute;
-  top: calc(var(--u) * -16);
-  right: 27%;
+  left: 50%;
+  top: auto;
+  bottom: calc(var(--pet-h, calc(var(--u) * 200)) * 0.54);
+  margin-left: 8%;
   display: flex;
   gap: calc(var(--u) * 4);
   opacity: 0;
@@ -1883,7 +1887,7 @@ img {
   color: rgba(255, 233, 201, 0.6);
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 950px) and (pointer: coarse) {
   .rotate-note {
     display: flex;
   }
@@ -1905,6 +1909,361 @@ img {
   color: #ffe9c9;
   text-align: center;
   z-index: 999;
+}
+
+
+/* =========================================================
+   VERSION DESKTOP (16:9)
+   Se activa en pantallas apaisadas grandes. La version mobile
+   de arriba queda intacta.
+   ========================================================= */
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  .page-decor {
+    background-image: url("../assets/bg/land-desktop.png");
+    opacity: 1;
+  }
+
+  .app {
+    width: min(96vw, 1440px, calc(94dvh * 16 / 9));
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 4px #120a07,
+      0 0 0 8px var(--terra),
+      0 0 0 12px #120a07,
+      0 28px 80px rgba(0, 0, 0, 0.7);
+  }
+
+  .bg--land {
+    background-image: url("../assets/bg/land-desktop.png");
+  }
+
+  .bg--water,
+  .bg--title {
+    background-image: url("../assets/bg/water-desktop.png");
+  }
+
+  .battle-bg {
+    background-image: url("../assets/bg/water-desktop.png");
+  }
+
+  /* ---- Titulo ---- */
+  .title-card {
+    top: 6%;
+    width: 62%;
+  }
+
+  .game-logo {
+    width: 84%;
+    max-width: none;
+  }
+
+  .title-claim {
+    margin-top: calc(var(--u) * 10);
+    font-size: clamp(10px, 1.5vh, 15px);
+  }
+
+  .start-button {
+    width: 22%;
+    max-width: none;
+    margin-top: calc(var(--u) * 28);
+  }
+
+  .title-save-label,
+  .text-button,
+  .title-best {
+    font-size: clamp(10px, 1.4vh, 14px);
+  }
+
+  .title-footer {
+    font-size: clamp(8px, 1.05vh, 11px);
+  }
+
+  .sound-toggle--title {
+    top: 3%;
+    right: 3%;
+  }
+
+  /* ---- HUD ---- */
+  .hud-top {
+    top: calc(1.8% + var(--safe-top));
+    left: 2.5%;
+    right: 2.5%;
+  }
+
+  .chip {
+    min-height: calc(var(--u) * 24);
+    padding: calc(var(--u) * 4) calc(var(--u) * 8);
+    font-size: clamp(10px, 1.55vh, 15px);
+  }
+
+  .hud-actions {
+    gap: calc(var(--u) * 6);
+  }
+
+  .sound-toggle,
+  .hud-icon {
+    width: calc(var(--u) * 32);
+    height: calc(var(--u) * 32);
+    font-size: clamp(9px, 1.35vh, 13px);
+  }
+
+  .hud-icon {
+    font-size: clamp(12px, 1.9vh, 18px);
+  }
+
+  .xp-hud {
+    top: calc(7% + var(--safe-top));
+    left: 2.5%;
+    width: 22%;
+  }
+
+  .xp-label {
+    font-size: clamp(9px, 1.35vh, 13px);
+  }
+
+  .hearts-hud {
+    top: calc(5% + var(--safe-top));
+    width: 18%;
+  }
+
+  .sun-button {
+    top: 12%;
+    width: 8%;
+  }
+
+  .side-button {
+    top: 35.5%;
+  }
+
+  .side-button--heal {
+    left: 2%;
+    width: 13%;
+  }
+
+  .side-button--fight {
+    right: 2%;
+    width: 10.5%;
+  }
+
+  /* ---- Barra inferior ---- */
+  .food-hud {
+    top: 78.5%;
+    width: 17%;
+  }
+
+  .food-bar {
+    padding: calc(var(--u) * 4);
+  }
+
+  .food-seg {
+    height: calc(var(--u) * 9);
+  }
+
+  .food-label {
+    font-size: clamp(8px, 1.1vh, 11px);
+  }
+
+  .hotbar-wrap {
+    top: 84%;
+  }
+
+  .hotbar {
+    gap: calc(var(--u) * 6);
+    padding: calc(var(--u) * 4);
+  }
+
+  .hotbar-slots {
+    width: calc(var(--u) * 180);
+  }
+
+  .backpack-button {
+    width: calc(var(--u) * 56);
+  }
+
+  .game-hint {
+    top: 12.3%;
+    left: 2.8%;
+    width: 22%;
+    transform: none;
+    text-align: left;
+    padding: calc(var(--u) * 6) calc(var(--u) * 8);
+    background: rgba(18, 11, 8, 0.55);
+    border: 1px solid rgba(255, 226, 190, 0.2);
+    font-size: clamp(9px, 1.2vh, 13px);
+  }
+
+  .toast-stack {
+    top: auto;
+    bottom: calc(3% + var(--safe-bottom));
+    left: 3%;
+    width: 28%;
+    transform: none;
+    align-items: flex-start;
+  }
+
+  .toast {
+    font-size: clamp(10px, 1.35vh, 14px);
+    text-align: left;
+  }
+
+  /* ---- Paneles y overlays ---- */
+  .overlay {
+    padding: 3%;
+  }
+
+  .pixel-panel {
+    width: min(78%, 600px);
+    max-width: 600px;
+  }
+
+  .panel-eyebrow {
+    font-size: clamp(10px, 1.5vh, 14px);
+  }
+
+  .panel-title {
+    font-size: clamp(24px, 3.6vh, 38px);
+  }
+
+  .panel-note {
+    font-size: clamp(10px, 1.5vh, 14px);
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-height: 48px;
+    padding: 12px 22px;
+    font-size: clamp(12px, 1.7vh, 16px);
+  }
+
+  .result-row {
+    padding: calc(var(--u) * 8) calc(var(--u) * 10);
+    font-size: clamp(10px, 1.55vh, 14px);
+  }
+
+  .result-row strong {
+    font-size: clamp(12px, 1.9vh, 18px);
+  }
+
+  .intro-list li {
+    font-size: clamp(10px, 1.55vh, 14px);
+  }
+
+  .intro-icon {
+    width: calc(var(--u) * 26);
+    height: calc(var(--u) * 26);
+    font-size: calc(var(--u) * 10);
+  }
+
+  .inventory-shell {
+    width: 54%;
+    max-width: 760px;
+  }
+
+  .inventory-meta {
+    padding: calc(var(--u) * 10) calc(var(--u) * 8);
+  }
+
+  .inventory-count {
+    font-size: clamp(11px, 1.6vh, 15px);
+  }
+
+  .inventory-hint {
+    font-size: clamp(10px, 1.4vh, 13px);
+  }
+
+  .inventory-empty {
+    font-size: clamp(10px, 1.45vh, 14px);
+  }
+
+  .back-button {
+    top: calc(var(--u) * -22);
+    right: calc(var(--u) * -10);
+    width: calc(var(--u) * 96);
+  }
+
+  .evolve-content {
+    width: 82%;
+    max-width: 900px;
+  }
+
+  .evolve-title {
+    font-size: clamp(32px, 5vh, 56px);
+  }
+
+  .evolve-stage img {
+    max-height: 52vh;
+  }
+
+  .stage-1.evolve-stage img {
+    max-width: 32%;
+  }
+
+  .stage-2.evolve-stage img {
+    max-width: 74%;
+  }
+
+  .stage-3.evolve-stage img {
+    max-width: 40%;
+  }
+
+  .evolve-name {
+    font-size: clamp(24px, 3.6vh, 40px);
+  }
+
+  .evolve-tag {
+    font-size: clamp(10px, 1.4vh, 14px);
+  }
+
+  .evolve-desc {
+    font-size: clamp(11px, 1.6vh, 15px);
+  }
+
+  /* ---- Pelea ---- */
+  .battle-hearts {
+    top: calc(5% + var(--safe-top));
+    width: 18%;
+  }
+
+  .battle-timer {
+    top: calc(12% + var(--safe-top));
+    font-size: clamp(30px, 5vh, 50px);
+  }
+
+  .battle-exit {
+    top: calc(2% + var(--safe-top));
+    right: 2.2%;
+    width: calc(var(--u) * 34);
+    height: calc(var(--u) * 34);
+    font-size: clamp(13px, 2vh, 18px);
+  }
+
+  .battle-hint {
+    top: calc(21% + var(--safe-top));
+    width: 42%;
+    font-size: clamp(9px, 1.3vh, 13px);
+  }
+
+  .battle-player,
+  .stage-1 .battle-player,
+  .stage-2 .battle-player,
+  .stage-3 .battle-player {
+    width: calc(var(--u) * 120);
+    bottom: calc(var(--u) * -6);
+  }
+
+  .battle-fish {
+    width: calc(var(--u) * 86);
+  }
+
+  .battle-predator {
+    width: calc(var(--u) * 190);
+  }
+
+  .floater {
+    font-size: clamp(12px, 1.8vh, 18px);
+  }
 }
 
 /* ---------------------------------------------------------

@@ -18,7 +18,7 @@ python3 -m http.server 8000
 
 También funciona en GitHub Pages, Netlify, Vercel o cualquier hosting estático. El proyecto incluye un `manifest.webmanifest` para instalarlo como PWA en móvil (añadir a pantalla de inicio).
 
-**Recomendado:** Chrome, Safari o Firefox actuales. La experiencia está diseñada primero para móvil vertical (390 × 844 de referencia) y en escritorio se muestra dentro de un marco tipo teléfono.
+**Recomendado:** Chrome, Safari o Firefox actuales. La experiencia tiene **dos composiciones**: móvil vertical (390 × 844 de referencia) y escritorio 16:9 con fondos y HUD propios. La versión móvil conserva el diseño original; la de escritorio usa los recursos `Bg 1 pc` y `Bg 2 pc`.
 
 ## Deploy en Vercel
 
@@ -70,16 +70,18 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | **Pelear** | Abre la cacería: toca los peces para atraparlos y toca al depredador antes de que te alcance. |
 | **Mochila** | Abre el inventario de 10 peces. Toca un pez para comértelo. |
 | **Peces de la barra** | Tócalos para comerlos y recuperar saciedad + experiencia. |
+| **Mover a la criatura** | Arrástrala o toca el suelo. En escritorio también con **flechas** o **WASD**. |
 | **?** | Reabre el tutorial en cualquier momento. |
 | **SFX** | Activa o silencia los efectos de sonido. |
 
 ### Bucle de juego
 
-1. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad y da experiencia.
-2. **Cacería:** cada pelea dura 20–30 s según la etapa. Los peces dan XP y van al inventario; el depredador quita un corazón si no lo tocas a tiempo.
-3. **Descanso:** al dormir se recuperan corazones y saciedad, se gana XP y avanza el día. La luna permite despertar antes.
-4. **Evolución:** al llenar la barra **EVO** se reproduce una cinemática y cambia la criatura, el entorno y la dificultad. Hay tres etapas.
-5. **Guardado:** la partida se guarda automáticamente en `localStorage`. Al morir se borra la partida, pero se conserva el récord personal.
+1. **Movimiento:** la criatura camina por la zona del home con sprites de 4 direcciones y 3 frames por dirección. Se puede arrastrar, tocar el suelo o usar el teclado en escritorio.
+2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad y da experiencia.
+3. **Cacería:** cada pelea dura 20–30 s según la etapa. Los peces dan XP y van al inventario; el depredador quita un corazón si no lo tocas a tiempo.
+4. **Descanso:** al dormir se recuperan corazones y saciedad, se gana XP y avanza el día. La luna permite despertar antes.
+5. **Evolución:** al llenar la barra **EVO** se reproduce una cinemática y cambia la criatura, el entorno y la dificultad. Hay tres etapas.
+6. **Guardado:** la partida se guarda automáticamente en `localStorage`, incluida la posición y dirección de la criatura. Al morir se borra la partida, pero se conserva el récord personal.
 
 ### Etapas
 
@@ -118,27 +120,29 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 │   ├── audio.js                # Efectos 8-bit sintetizados con Web Audio API
 │   └── game.js                 # Estado, UI, guardado, pelea y evolución
 ├── assets/                     # Copias optimizadas y renombradas de los recursos
-│   ├── bg/                     # Fondos de tierra, océano y pelea
+│   ├── bg/                     # Fondos mobile y fondos 16:9 para desktop
 │   ├── ui/                     # Título, botones, inventario e iconos
-│   ├── player/                 # Base, dormido, herido y pelea de cada etapa
+│   ├── player/                 # Base, dormido, herido, pelea y walk frames
 │   ├── fish/                   # Peces de inventario y enemigos de pelea
 │   ├── enemies/                # Depredador
 │   ├── hearts/                 # 9 estados de vida (medio corazón)
 │   ├── xp/                     # 6 estados de la barra de evolución
 │   └── font/Minecraft.ttf      # Fuente pixel original del kit
 ├── docs/screenshots/           # Capturas para documentación
-└── RECURSOS JUEGO/             # Kit original recibido (PDF + PNG + fuente)
+└── RECURSOS JUEGO/             # Kit original (PDF, Bg mobile/desktop, Sprites Sheets y fuente)
 ```
 
 ## Decisiones técnicas
 
 - **Sin frameworks ni build:** scripts clásicos (`data.js`, `audio.js`, `game.js`) para que funcione incluso abriendo el archivo directamente, sin depender de un servidor para módulos ES.
-- **Mobile-first real:** toda la interfaz se escala con la variable CSS `--u`, calculada a partir del ancho del contenedor (diseño base 390 px). Las posiciones usan porcentajes y los tamaños usan `--u`, así el juego se adapta de 320 px a tablets sin romper la composición. En escritorio se muestra un marco 9:16 centrado con fondo ambiente.
+- **Dos layouts reales:** móvil vertical con base de 390 px y escritorio 16:9 con base de 960 px. La variable `--u` cambia de escala según el layout; el HUD, los paneles y los sprites se reposicionan con CSS. La versión móvil conserva el diseño original.
+- **Movimiento del personaje:** 36 frames direccionales (`front`, `back`, `left`, `right` × 3) precargados por etapa. El movimiento usa `requestAnimationFrame`, limita la criatura a la zona caminable y conserva su posición/dirección en el guardado. En móvil se arrastra o se toca el suelo; en escritorio se suman flechas/WASD y clic en el suelo.
+- **Escalado por altura y ancho:** los sprites se anclan por los pies, se escalan de forma proporcional a la etapa y el layout, y se limitan para que no se salgan del escenario ni queden tapados por la luna al dormir.
 - **Arte original, UI interactiva:** las imágenes del pack se usan como arte (paneles, botones, corazones, barra de XP, sprites) y encima se construyen botones y estados reales con HTML/CSS. El inventario superpone una cuadrícula interactiva a la ilustración original.
 - **Pelea con `requestAnimationFrame`:** los peces y el depredador se mueven con posiciones calculadas en píxeles dentro del campo; los toques son botones reales, accesibles por teclado, con feedback visual y sonoro.
 - **Estado y persistencia:** un único estado serializable en `localStorage` (etapa, vida, saciedad, XP, día, inventario, récords). Guardado automático al comer, cazar, dormir, evolucionar, salir y cada 12 s.
 - **Audio sin archivos:** efectos generados con osciladores y ruido en Web Audio API; se desbloquean con el primer gesto del usuario y respetan el ajuste de silencio.
-- **Accesibilidad:** botones semánticos, etiquetas `aria`, foco visible, cierre con `Escape`, región `aria-live` para avisos, `prefers-reduced-motion`, áreas táctiles amplias y `touch-action: manipulation`.
+- **Accesibilidad:** botones semánticos, etiquetas `aria`, foco visible, cierre con `Escape`, movimiento por teclado, región `aria-live` para avisos, `prefers-reduced-motion`, áreas táctiles amplias y `touch-action` adecuado.
 - **Detalles de rendimiento:** sprites precargados, animaciones CSS, sin librerías externas y sin peticiones de red más allá de los assets.
 
 ### Nota sobre la fuente
@@ -157,7 +161,7 @@ Los umbrales de evolución se leen de `STAGES[*].xpToNext`. La vida se mide en *
 
 ## Próximos pasos
 
-- Sustituir el marco responsive por la composición específica de escritorio cuando lleguen esos recursos.
+- Pulir más animaciones de idle/daño y transiciones entre direcciones.
 - Añadir más biomas/enemigos y una pantalla de victoria o modo infinito.
 - Música ambiental y más variedad de SFX.
 - Service worker para modo offline completo y puntuaciones persistentes.
@@ -165,5 +169,5 @@ Los umbrales de evolución se leen de `STAGES[*].xpToNext`. La vida se mide en *
 
 ## Créditos
 
-- **Arte, título, corazones, inventario, personajes, peces, fondos y fuente:** kit original de `RECURSOS JUEGO/` (`webjam arte final.pdf`).
+- **Arte, título, corazones, inventario, personajes, sprites de caminata, peces, fondos mobile/desktop y fuente:** kit original de `RECURSOS JUEGO/` (`webjam arte final.pdf`, `Bg/` y `Sprites Sheets/`).
 - **Código, diseño de interacción y efectos de sonido sintetizados:** proyecto de desarrollo web / WebJam.

@@ -102,6 +102,53 @@ window.EOW_DATA = (function () {
     },
   ];
 
+
+  // Frames de caminata: 3 poses por direccion para cada evolucion.
+  // w/h son los tamanos nativos del PNG (se escalan en el juego).
+  const WALK = [
+    { // Evolucion 1
+      front: [{ w: 224, h: 317 }, { w: 212, h: 317 }, { w: 211, h: 315 }],
+      back: [{ w: 159, h: 325 }, { w: 164, h: 326 }, { w: 161, h: 325 }],
+      left: [{ w: 370, h: 229 }, { w: 370, h: 229 }, { w: 371, h: 230 }],
+      right: [{ w: 372, h: 229 }, { w: 371, h: 229 }, { w: 371, h: 229 }],
+    },
+    { // Evolucion 2
+      front: [{ w: 280, h: 265 }, { w: 278, h: 261 }, { w: 277, h: 261 }],
+      back: [{ w: 299, h: 252 }, { w: 295, h: 251 }, { w: 296, h: 249 }],
+      left: [{ w: 464, h: 177 }, { w: 463, h: 178 }, { w: 472, h: 170 }],
+      right: [{ w: 459, h: 177 }, { w: 450, h: 177 }, { w: 454, h: 171 }],
+    },
+    { // Evolucion 3
+      front: [{ w: 265, h: 195 }, { w: 320, h: 174 }, { w: 293, h: 177 }],
+      back: [{ w: 253, h: 277 }, { w: 259, h: 279 }, { w: 250, h: 282 }],
+      left: [{ w: 434, h: 153 }, { w: 433, h: 153 }, { w: 433, h: 153 }],
+      right: [{ w: 433, h: 154 }, { w: 433, h: 154 }, { w: 433, h: 154 }],
+    },
+  ];
+
+  const PET = {
+    directions: ["front", "back", "left", "right"],
+    defaultDir: ["front", "right", "right"],
+    walkScale: {
+      mobile: [0.70, 0.60, 0.72],
+      desktop: [0.90, 0.72, 0.90],
+    },
+    sleepWidth: {
+      mobile: [200, 200, 178], // en unidades de diseno (--u)
+      desktop: [210, 210, 200],
+    },
+    sleepNative: [[581, 454], [590, 452], [677, 745]],
+    zones: {
+      mobile: { xMin: 0.06, xMax: 0.94, yMin: 0.43, yMax: 0.645, defaultY: 0.645, speed: 210 },
+      desktop: { xMin: 0.05, xMax: 0.95, yMin: 0.50, yMax: 0.74, defaultY: 0.74, speed: 300 },
+    },
+  };
+
+  const DESKTOP_BG = {
+    land: "assets/bg/land-desktop.png",
+    water: "assets/bg/water-desktop.png",
+  };
+
   const CONFIG = {
     saveKey: "eow_save_v1",
     bestKey: "eow_best_v1",
@@ -132,5 +179,11 @@ window.EOW_DATA = (function () {
     xpBar: (n) => `assets/xp/xp-${n}.png`,
     stageAsset: (stageIndex, pose) =>
       `assets/player/${STAGES[stageIndex].asset}-${pose}.png`,
+    WALK,
+    PET,
+    DESKTOP_BG,
+    walkAsset: (stageIndex, dir, frame) =>
+      `assets/player/walk/evo${stageIndex + 1}-${dir}-${frame}.png`,
+    walkFrame: (stageIndex, dir, frame) => WALK[stageIndex][dir][frame - 1],
   };
 })();

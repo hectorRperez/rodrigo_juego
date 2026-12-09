@@ -10,6 +10,9 @@
   const STAGES = D.STAGES;
   const FISH = D.FISH;
   const Audio = window.EOWAudio;
+  const DESKTOP_MQ = window.matchMedia("(min-width: 900px) and (min-aspect-ratio: 4/3)");
+  let isDesktopLayout = DESKTOP_MQ.matches;
+  let unit = 1;
 
   /* -------------------------------------------------------
      Helpers
@@ -150,6 +153,25 @@
   }
   Audio.setEnabled(soundEnabled);
 
+  const initialZone = isDesktopLayout ? D.PET.zones.desktop : D.PET.zones.mobile;
+  const petMotion = {
+    x: 0.5,
+    y: initialZone.defaultY,
+    dir: "front",
+    frame: 1,
+    moving: false,
+    animClock: 0,
+    dragging: false,
+    pointerId: null,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    lastDragAt: 0,
+    target: null,
+    keys: new Set(),
+  };
+  let lastPetStage = -1;
+  const preloadedWalkStages = new Set();
+
   /* -------------------------------------------------------
      Estado y guardado
      ------------------------------------------------------- */
@@ -176,6 +198,7 @@
         damage: 0,
       },
       flags: { introSeen: false },
+      pet: { x: 0.5, y: defaultPetY(), dir: "front" },
       startedAt: Date.now(),
       savedAt: Date.now(),
     };
@@ -210,6 +233,18 @@
     }
     if (raw.flags && typeof raw.flags === "object") {
       clean.flags.introSeen = !!raw.flags.introSeen;
+    }
+    const rawPet = raw.pet;
+    if (rawPet && typeof rawPet === "object") {
+      const px = Number(rawPet.x);
+      const py = Number(rawPet.y);
+      clean.pet = {
+        x: clamp(Number.isFinite(px) ? px : 0.5, 0, 1),
+        y: clamp(Number.isFinite(py) ? py : defaultPetY(), 0, 1),
+        dir: D.PET.directions.includes(rawPet.dir) ? rawPet.dir : defaultPetDir(clean.stage),
+      };
+    } else {
+      clean.pet = { x: 0.5, y: defaultPetY(), dir: defaultPetDir(clean.stage) };
     }
     clean.startedAt = Number(raw.startedAt) || Date.now();
     return clean;
@@ -297,6 +332,17 @@
   function openOverlay(name) {
     const el = ui.overlays[name];
     if (!el) return;
+    if (state) {
+      petMotion.moving = false;
+      petMotion.dragging = false;
+      petMotion.pointerId = null;
+      petMotion.target = null;
+      petMotion.keys.clear();
+      petMotion.frame = 1;
+      savePetState();
+      ui.pet.classList.remove("is-dragging");
+      renderPet();
+    }
     el.classList.add("is-open");
     el.setAttribute("aria-hidden", "false");
     activeOverlay = name;
@@ -396,13 +442,6 @@
      ------------------------------------------------------- */
   function stageData() {
     return STAGES[state.stage];
-  }
-
-  function currentPetPose() {
-    if (!state) return "base";
-    if (state.phase === "night") return "sleep";
-    if (state.hp <= 4) return "hurt";
-    return "base";
   }
 
   function heartsIndex() {
@@ -510,10 +549,406 @@
     ui.inventoryEmpty.classList.toggle("is-hidden", state.inventory.length > 0);
   }
 
+
+  /* -------------------------------------------------------
+     Movimiento y mascota (walk sprites)
+     ------------------------------------------------------- */
+  function layoutKey() {
+    return isDesktopLayout ? "desktop" : "mobile";
+  }
+
+  function petZone() {
+    return D.PET.zones[layoutKey()];
+  }
+
+  function defaultPetY() {
+    return petZone().defaultY;
+  }
+
+  function defaultPetDir(stageIndex) {
+    return D.PET.defaultDir[stageIndex] || "front";
+  }
+
+  function preloadStageWalk(stageIndex) {
+    if (preloadedWalkStages.has(stageIndex)) return;
+    preloadedWalkStages.add(stageIndex);
+    D.PET.directions.forEach((dir) => {
+      for (let frame = 1; frame <= 3; frame++) {
+        const img = new Image();
+        img.src = D.walkAsset(stageIndex, dir, frame);
+      }
+    });
+  }
+
+  function petSpriteInfo() {
+    if (!state) return null;
+    const stage = state.stage;
+    const key = layoutKey();
+    if (state.phase === "night") {
+      const native = D.PET.sleepNative[stage];
+      const width = D.PET.sleepWidth[key][stage] * unit;
+      return {
+        src: D.stageAsset(stage, "sleep"),
+        width,
+        height: width * (native[1] / native[0]),
+        sleeping: true,
+      };
+    }
+    const dir = petMotion.dir;
+    const frame = clamp(petMotion.frame, 1, 3);
+    const native = D.walkFrame(stage, dir, frame);
+    const scale = D.PET.walkScale[key][stage];
+    const width = native.w * scale * unit;
+    return {
+      src: D.walkAsset(stage, dir, frame),
+      width,
+      height: width * (native.h / native.w),
+      sleeping: false,
+    };
+  }
+
+  function petRenderedWidth() {
+    const info = petSpriteInfo();
+    return info ? info.width : 100;
+  }
+
+  function clampPet() {
+    const rect = app.getBoundingClientRect();
+    const zone = petZone();
+    const half = rect.width > 0 ? petRenderedWidth() / rect.width / 2 : 0;
+    let minX = Math.max(zone.xMin, half + 0.006);
+    let maxX = Math.min(zone.xMax, 1 - half - 0.006);
+    if (minX > maxX) {
+      minX = 0.5;
+      maxX = 0.5;
+    }
+    const info = petSpriteInfo();
+    const heightFrac = rect.height > 0 && info ? info.height / rect.height : 0;
+    let minY = Math.max(zone.yMin, heightFrac + 0.012);
+    if (state.phase === "night") {
+      // La mascota duerme debajo del boton de la luna.
+      minY = Math.max(minY, heightFrac + 0.29);
+    }
+    if (minY > zone.yMax) minY = zone.yMax;
+    const x = Number(petMotion.x);
+    const y = Number(petMotion.y);
+    petMotion.x = clamp(Number.isFinite(x) ? x : 0.5, minX, maxX);
+    petMotion.y = clamp(Number.isFinite(y) ? y : zone.defaultY, minY, zone.yMax);
+  }
+
+  function applyPetPosition() {
+    if (!ui.pet) return;
+    ui.pet.style.setProperty("--pet-x", (petMotion.x * 100).toFixed(3) + "%");
+    ui.pet.style.setProperty("--pet-y", (petMotion.y * 100).toFixed(3) + "%");
+  }
+
+  function renderPet() {
+    if (!state) return;
+    preloadStageWalk(state.stage);
+    const info = petSpriteInfo();
+    if (!info) return;
+    clampPet();
+    if (ui.petImg.getAttribute("src") !== info.src) {
+      ui.petImg.src = info.src;
+    }
+    ui.petImg.style.width = info.width.toFixed(2) + "px";
+    ui.petImg.classList.toggle("is-walk", !info.sleeping);
+    ui.petImg.alt = "Tu " + STAGES[state.stage].name.toLowerCase();
+    ui.pet.classList.toggle("is-hurt", state.hp <= 4 && !info.sleeping);
+    ui.pet.style.setProperty("--pet-h", info.height.toFixed(2) + "px");
+    ui.pet.style.setProperty(
+      "--shadow-w",
+      Math.max(28, info.width * (info.sleeping ? 0.52 : 0.5)).toFixed(2) + "px"
+    );
+    if (lastPetStage !== state.stage) {
+      lastPetStage = state.stage;
+      ui.pet.classList.remove("is-swapping");
+      void ui.pet.offsetWidth;
+      ui.pet.classList.add("is-swapping");
+      window.setTimeout(() => ui.pet.classList.remove("is-swapping"), 500);
+    }
+    if (!state.pet) state.pet = {};
+    state.pet.x = petMotion.x;
+    state.pet.y = petMotion.y;
+    state.pet.dir = petMotion.dir;
+    applyPetPosition();
+  }
+
+  function syncPetMotionFromState() {
+    if (!state) return;
+    const p = state.pet || {};
+    const px = Number(p.x);
+    const py = Number(p.y);
+    petMotion.x = clamp(Number.isFinite(px) ? px : 0.5, 0, 1);
+    petMotion.y = clamp(Number.isFinite(py) ? py : defaultPetY(), 0, 1);
+    petMotion.dir = D.PET.directions.includes(p.dir) ? p.dir : defaultPetDir(state.stage);
+    petMotion.frame = 1;
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.keys.clear();
+    petMotion.animClock = 0;
+    clampPet();
+    applyPetPosition();
+  }
+
+  function savePetState() {
+    if (!state) return;
+    state.pet = { x: petMotion.x, y: petMotion.y, dir: petMotion.dir };
+  }
+
+  function canMovePet() {
+    return (
+      !!state &&
+      started &&
+      !paused &&
+      !gameOverActive &&
+      !battle.active &&
+      state.phase === "day" &&
+      !anyOverlayOpen()
+    );
+  }
+
+  function setPetDirFromDelta(dxPx, dyPx) {
+    if (Math.abs(dxPx) < 0.5 && Math.abs(dyPx) < 0.5) return;
+    const dir =
+      Math.abs(dxPx) >= Math.abs(dyPx) * 0.8
+        ? dxPx > 0
+          ? "right"
+          : "left"
+        : dyPx > 0
+        ? "front"
+        : "back";
+    if (dir !== petMotion.dir) {
+      petMotion.dir = dir;
+      petMotion.frame = 1;
+      renderPet();
+    }
+  }
+
+  function advancePetWalk(dt) {
+    petMotion.moving = true;
+    petMotion.animClock += dt;
+    const seq = [1, 2, 3, 2];
+    const frame = seq[Math.floor(petMotion.animClock / 0.13) % 4];
+    if (frame !== petMotion.frame) {
+      petMotion.frame = frame;
+      renderPet();
+    }
+  }
+
+  function stopPetMotion(save, clearKeys) {
+    const wasMoving = petMotion.moving;
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.frame = 1;
+    if (clearKeys) petMotion.keys.clear();
+    savePetState();
+    if (save) persist();
+    if (wasMoving) renderPet();
+    else applyPetPosition();
+    ui.pet.classList.remove("is-dragging");
+  }
+
+  function movePet(ux, uy, dt) {
+    const rect = app.getBoundingClientRect();
+    const speed = petZone().speed * unit;
+    const dxPx = ux * speed * dt;
+    const dyPx = uy * speed * dt;
+    petMotion.x += dxPx / Math.max(1, rect.width);
+    petMotion.y += dyPx / Math.max(1, rect.height);
+    clampPet();
+    setPetDirFromDelta(dxPx, dyPx);
+    applyPetPosition();
+    advancePetWalk(dt);
+    savePetState();
+  }
+
+  function updatePetMotion(dt, now) {
+    if (!canMovePet()) {
+      if (petMotion.moving || petMotion.dragging || petMotion.target) {
+        stopPetMotion(false, true);
+      }
+      return;
+    }
+
+    if (petMotion.dragging) {
+      if (petMotion.moving) {
+        if (now - petMotion.lastDragAt > 140) {
+          petMotion.moving = false;
+          petMotion.frame = 1;
+          renderPet();
+        } else {
+          advancePetWalk(dt);
+        }
+      }
+      return;
+    }
+
+    if (petMotion.keys.size) {
+      petMotion.target = null;
+      let dx = 0;
+      let dy = 0;
+      if (petMotion.keys.has("left")) dx -= 1;
+      if (petMotion.keys.has("right")) dx += 1;
+      if (petMotion.keys.has("up")) dy -= 1;
+      if (petMotion.keys.has("down")) dy += 1;
+      if (dx || dy) {
+        const len = Math.hypot(dx, dy) || 1;
+        movePet(dx / len, dy / len, dt);
+        return;
+      }
+    }
+
+    if (petMotion.target) {
+      const rect = app.getBoundingClientRect();
+      const dxPx = (petMotion.target.x - petMotion.x) * rect.width;
+      const dyPx = (petMotion.target.y - petMotion.y) * rect.height;
+      const dist = Math.hypot(dxPx, dyPx);
+      if (dist < 4) {
+        petMotion.target = null;
+        stopPetMotion(true, false);
+        return;
+      }
+      movePet(dxPx / dist, dyPx / dist, dt);
+      return;
+    }
+
+    if (petMotion.moving) stopPetMotion(false, false);
+  }
+
+  const UI_IGNORE_SELECTOR =
+    "button, .hud-top, .hud-actions, .hotbar-wrap, .sun-button, .side-button, .xp-hud, .toast-stack";
+
+  function onGamePointerDown(ev) {
+    if (!canMovePet()) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    const onPet = !!ev.target.closest("#pet");
+    if (!onPet && ev.target.closest(UI_IGNORE_SELECTOR)) return;
+    const rect = app.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (ev.clientX - rect.left) / rect.width;
+    const py = (ev.clientY - rect.top) / rect.height;
+    if (onPet) {
+      petMotion.dragging = true;
+      petMotion.pointerId = ev.pointerId;
+      petMotion.dragOffsetX = px - petMotion.x;
+      petMotion.dragOffsetY = py - petMotion.y;
+      petMotion.target = null;
+      petMotion.lastDragAt = performance.now();
+      ui.pet.classList.add("is-dragging");
+    } else {
+      const zone = petZone();
+      petMotion.dragging = false;
+      petMotion.pointerId = ev.pointerId;
+      petMotion.target = {
+        x: clamp(px, zone.xMin, zone.xMax),
+        y: clamp(py, zone.yMin, zone.yMax),
+      };
+    }
+    ev.preventDefault();
+  }
+
+  function onWindowPointerMove(ev) {
+    if (petMotion.pointerId === null || ev.pointerId !== petMotion.pointerId) return;
+    if (!canMovePet()) return;
+    const rect = app.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (ev.clientX - rect.left) / rect.width;
+    const py = (ev.clientY - rect.top) / rect.height;
+    if (petMotion.dragging) {
+      const oldX = petMotion.x;
+      const oldY = petMotion.y;
+      petMotion.x = px - petMotion.dragOffsetX;
+      petMotion.y = py - petMotion.dragOffsetY;
+      clampPet();
+      const dxPx = (petMotion.x - oldX) * rect.width;
+      const dyPx = (petMotion.y - oldY) * rect.height;
+      if (Math.abs(dxPx) > 0.3 || Math.abs(dyPx) > 0.3) {
+        petMotion.lastDragAt = performance.now();
+        setPetDirFromDelta(dxPx, dyPx);
+        petMotion.moving = true;
+      }
+      applyPetPosition();
+      savePetState();
+    } else if (petMotion.target) {
+      const zone = petZone();
+      petMotion.target = {
+        x: clamp(px, zone.xMin, zone.xMax),
+        y: clamp(py, zone.yMin, zone.yMax),
+      };
+    }
+    ev.preventDefault();
+  }
+
+  function onWindowPointerUp(ev) {
+    if (petMotion.pointerId === null || ev.pointerId !== petMotion.pointerId) return;
+    const wasDragging = petMotion.dragging;
+    petMotion.pointerId = null;
+    petMotion.dragging = false;
+    ui.pet.classList.remove("is-dragging");
+    if (wasDragging) {
+      petMotion.moving = false;
+      petMotion.frame = 1;
+      renderPet();
+    }
+    savePetState();
+    persist();
+  }
+
+  function onWindowPointerCancel(ev) {
+    if (petMotion.pointerId !== null && ev.pointerId !== petMotion.pointerId) return;
+    stopPetMotion(true, false);
+  }
+
+  const KEY_MAP = {
+    arrowup: "up",
+    arrowdown: "down",
+    arrowleft: "left",
+    arrowright: "right",
+    w: "up",
+    a: "left",
+    s: "down",
+    d: "right",
+  };
+
+  function onKeyDown(ev) {
+    const key = ev.key.toLowerCase();
+    const dir = KEY_MAP[key];
+    if (!dir) return;
+    if (!canMovePet()) return;
+    ev.preventDefault();
+    petMotion.keys.add(dir);
+    petMotion.target = null;
+  }
+
+  function onKeyUp(ev) {
+    const key = ev.key.toLowerCase();
+    const dir = KEY_MAP[key];
+    if (!dir) return;
+    petMotion.keys.delete(dir);
+    if (!petMotion.keys.size && !petMotion.target && !petMotion.dragging) {
+      petMotion.moving = false;
+      petMotion.frame = 1;
+      renderPet();
+      savePetState();
+      persist();
+    }
+  }
+
+  function onWindowBlur() {
+    petMotion.keys.clear();
+    if (!petMotion.target && !petMotion.dragging) {
+      stopPetMotion(true, true);
+    }
+  }
+
   function render() {
     if (!state) return;
     const stage = stageData();
-    const pose = currentPetPose();
     const stageClass = "stage-" + (state.stage + 1);
 
     ui.game.classList.remove("stage-1", "stage-2", "stage-3");
@@ -521,16 +956,7 @@
     ui.game.classList.toggle("is-night", state.phase === "night");
     ui.game.classList.toggle("is-sleeping", state.phase === "night");
 
-    const newSrc = D.stageAsset(state.stage, pose);
-    if (ui.petImg.getAttribute("src") !== newSrc) {
-      ui.petImg.src = newSrc;
-      ui.pet.classList.remove("is-swapping");
-      void ui.pet.offsetWidth;
-      ui.pet.classList.add("is-swapping");
-      window.setTimeout(() => ui.pet.classList.remove("is-swapping"), 500);
-    }
-    ui.petImg.alt = "Tu " + stage.name.toLowerCase();
-    ui.pet.classList.toggle("is-hurt", pose === "hurt");
+    renderPet();
 
     renderHearts();
     renderFood();
@@ -584,10 +1010,8 @@
     paused = false;
     document.body.classList.remove("has-overlay");
     setHint(
-      state.flags.introSeen
-        ? "TOCA UN PEZ DE LA BARRA PARA COMER."
-        : "TOCA LOS PECES DE LA BARRA PARA COMER.",
-      7000
+      "ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA. TOCA UN PEZ PARA COMER.",
+      8000
     );
     render();
   }
@@ -597,8 +1021,10 @@
     gameOverActive = false;
     evolutionPending = false;
     eatingLock = false;
+    lastPetStage = -1;
     battle.abort();
     closeAllOverlays();
+    syncPetMotionFromState();
     persist();
     enterGame();
     if (!skipIntro && !introShownEver) {
@@ -615,10 +1041,12 @@
     eatingLock = false;
     state.phase = "day";
     state.sleepClock = 0;
+    lastPetStage = -1;
     closeAllOverlays();
+    syncPetMotionFromState();
     enterGame();
     toast("DIA " + state.day + " | ETAPA " + (state.stage + 1) + ". TU CRIATURA TE ESPERABA.", "good");
-    setHint("BIENVENIDO DE NUEVO. SIGUE CAZANDO Y EVOLUCIONANDO.", 6000);
+    setHint("BIENVENIDO DE NUEVO. ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA.", 7000);
     persist();
     refreshTitle();
     if (state.stage < 2 && state.xp >= STAGES[state.stage].xpToNext) {
@@ -634,6 +1062,12 @@
     state = null;
     gameOverActive = false;
     activeOverlay = null;
+    lastPetStage = -1;
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.keys.clear();
     setScreen("title");
     refreshTitle();
     updateSoundUI();
@@ -747,6 +1181,13 @@
       return;
     }
     play("sleep");
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.keys.clear();
+    petMotion.frame = 1;
+    savePetState();
     state.phase = "night";
     state.sleepClock = 0;
     state.sleepXp = 0;
@@ -820,6 +1261,18 @@
     state.totals.evolutions += 1;
     const stage = stageData();
 
+    petMotion.x = 0.5;
+    petMotion.y = defaultPetY();
+    petMotion.dir = defaultPetDir(state.stage);
+    petMotion.frame = 1;
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.keys.clear();
+    savePetState();
+    lastPetStage = -1;
+
     closeOverlay("inventory");
     closeOverlay("result");
     play("evolve");
@@ -880,6 +1333,12 @@
     if (gameOverActive) return;
     gameOverActive = true;
     paused = true;
+    petMotion.moving = false;
+    petMotion.dragging = false;
+    petMotion.pointerId = null;
+    petMotion.target = null;
+    petMotion.keys.clear();
+    savePetState();
     battle.abort();
     const best = pushBest();
     state.totals.battles = state.totals.battles || 0;
@@ -1015,6 +1474,13 @@
     function start() {
       if (!state) return;
       if (battle.active) return;
+      petMotion.moving = false;
+      petMotion.dragging = false;
+      petMotion.pointerId = null;
+      petMotion.target = null;
+      petMotion.keys.clear();
+      petMotion.frame = 1;
+      savePetState();
       B.active = true;
       B.stageIndex = state.stage;
       B.elapsed = 0;
@@ -1106,7 +1572,9 @@
       const fish = weightedFish();
       const fromLeft = Math.random() > 0.5;
       const speed = B.W * (0.1 + fish.speed / 260);
-      const y = B.H * (0.36 + Math.random() * 0.18);
+      const yMin = isDesktopLayout ? 0.27 : 0.36;
+      const yMax = isDesktopLayout ? 0.45 : 0.54;
+      const y = B.H * (yMin + Math.random() * (yMax - yMin));
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "battle-fish" + (fromLeft ? "" : " is-flipped");
@@ -1208,8 +1676,8 @@
       img.draggable = false;
       btn.appendChild(img);
 
-      const startY = B.H * 0.34;
-      const targetY = B.H * 0.605;
+      const startY = B.H * (isDesktopLayout ? 0.28 : 0.34);
+      const targetY = B.H * (isDesktopLayout ? 0.56 : 0.605);
       const entity = {
         el: btn,
         x: B.W * (0.24 + Math.random() * 0.52),
@@ -1401,7 +1869,7 @@
       /* ignorar */
     }
     closeOverlay("intro");
-    setHint("TOCA LOS PECES DE LA BARRA PARA COMER. ¡BUENA SUERTE!", 7000);
+    setHint("ARRASTRA A TU CRIATURA O TOCA EL SUELO. TOCA UN PEZ PARA COMER.", 8000);
     play("click");
     persist();
   }
@@ -1580,6 +2048,24 @@
       }
     });
 
+    // Movimiento de la criatura
+    ui.game.addEventListener("pointerdown", onGamePointerDown);
+    window.addEventListener("pointermove", onWindowPointerMove, { passive: false });
+    window.addEventListener("pointerup", onWindowPointerUp);
+    window.addEventListener("pointercancel", onWindowPointerCancel);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
+
+    let petFrameLast = 0;
+    const petLoop = (now) => {
+      const dt = petFrameLast ? Math.min(0.05, (now - petFrameLast) / 1000) : 0;
+      petFrameLast = now;
+      updatePetMotion(dt, now);
+      requestAnimationFrame(petLoop);
+    };
+    requestAnimationFrame(petLoop);
+
     // Persistencia al salir / ocultar
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) persist();
@@ -1588,11 +2074,24 @@
 
     // Recalcular la unidad de escala
     const updateUnit = () => {
+      isDesktopLayout = DESKTOP_MQ.matches;
+      app.classList.toggle("is-desktop", isDesktopLayout);
       const width = app.getBoundingClientRect().width || 390;
-      app.style.setProperty("--u", width / 390 + "px");
+      unit = width / (isDesktopLayout ? 960 : 390);
+      app.style.setProperty("--u", unit + "px");
+      if (state) {
+        clampPet();
+        applyPetPosition();
+        renderPet();
+      }
       if (battle.active) battle.resize();
     };
     window.addEventListener("resize", updateUnit);
+    if (DESKTOP_MQ.addEventListener) {
+      DESKTOP_MQ.addEventListener("change", updateUnit);
+    } else if (DESKTOP_MQ.addListener) {
+      DESKTOP_MQ.addListener(updateUnit);
+    }
     if (window.ResizeObserver) {
       new ResizeObserver(updateUnit).observe(app);
     }
@@ -1654,6 +2153,7 @@
     fillParticles(ui.titleParticles, 20);
     fillParticles(ui.gameParticles, 16);
     preloadAssets();
+    preloadStageWalk(0);
     bindEvents();
     refreshTitle();
     setScreen("title");
