@@ -67,9 +67,9 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | **INICIAR** | Empieza una partida nueva o continúa la guardada. |
 | **Sol / Luna** | Duerme para recuperar vida y saciedad, o despierta para empezar un nuevo día. |
 | **Curarse** | Consume un pez y recupera 1 corazón. |
-| **Pelear** | Abre la cacería: toca los peces para atraparlos y toca al depredador antes de que te alcance. |
+| **Pelear** | Abre la cacería: atrapa al menos un pez y sobrevive al depredador para ganar el combate. |
 | **Mochila** | Abre el inventario de 10 peces. Toca un pez para comértelo. |
-| **Peces de la barra** | Tócalos para comerlos y recuperar saciedad + experiencia. |
+| **Peces de la barra** | Tócalos para comerlos y recuperar saciedad. |
 | **Mover a la criatura** | Arrástrala o toca el suelo. En escritorio también con **flechas** o **WASD**. |
 | **?** | Reabre el tutorial en cualquier momento. |
 | **SFX** | Activa o silencia los efectos de sonido. |
@@ -77,18 +77,18 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 ### Bucle de juego
 
 1. **Movimiento:** la criatura camina por la zona del home con sprites de 4 direcciones y 3 frames por dirección. Se puede arrastrar, tocar el suelo o usar el teclado en escritorio.
-2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad y da experiencia.
-3. **Cacería:** cada pelea dura 20–30 s según la etapa. Los peces dan XP y van al inventario; el depredador quita un corazón si no lo tocas a tiempo.
-4. **Descanso:** al dormir se recuperan corazones y saciedad, se gana XP y avanza el día. La luna permite despertar antes.
-5. **Evolución:** al llenar la barra **EVO** se reproduce una cinemática y cambia la criatura, el entorno y la dificultad. Hay tres etapas.
+2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad.
+3. **Cacería:** cada pelea dura 20–30 s según la etapa. Atrapa al menos un pez y sobrevive al depredador para ganar; los peces van al inventario y el depredador quita un corazón si no lo tocas a tiempo.
+4. **Descanso:** al dormir se recuperan corazones y saciedad, y avanza el día. La luna permite despertar antes.
+5. **Evolución:** cada **combate ganado** llena la barra EVO y desbloquea la siguiente evolución: etapa 1 → 2 → 3. La tercera es la forma final. Si no atrapas ningún pez o te retiras, no hay evolución.
 6. **Guardado:** la partida se guarda automáticamente en `localStorage`, incluida la posición y dirección de la criatura. Al morir se borra la partida, pero se conserva el récord personal.
 
 ### Etapas
 
-| Etapa | Criatura | Entorno | XP para evolucionar |
+| Etapa | Criatura | Entorno | Combates para evolucionar |
 | --- | --- | --- | --- |
-| 1 | Tilacino (Evolución 1) | Tierra / volcán | 5 |
-| 2 | Espinosaurio (Evolución 2) | Tierra / volcán | 8 |
+| 1 | Tilacino (Evolución 1) | Tierra / volcán | 1 combate ganado |
+| 2 | Espinosaurio (Evolución 2) | Tierra / volcán | 1 combate ganado |
 | 3 | Mosasaurio (Evolución 3) | Océano | Forma final |
 
 El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 3`). Si se quiere invertir la narrativa, basta con reordenar el array `STAGES` en `js/data.js` y ajustar los fondos por etapa.
@@ -138,9 +138,9 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 - **Dos layouts reales:** móvil vertical con base de 390 px y escritorio 16:9 con base de 960 px. La variable `--u` cambia de escala según el layout; el HUD, los paneles y los sprites se reposicionan con CSS. La versión móvil conserva el diseño original.
 - **Movimiento del personaje:** 36 frames direccionales (`front`, `back`, `left`, `right` × 3) precargados por etapa. El movimiento usa `requestAnimationFrame`, limita la criatura a la zona caminable y conserva su posición/dirección en el guardado. En móvil se arrastra o se toca el suelo; en escritorio se suman flechas/WASD y clic en el suelo.
 - **Escalado por altura y ancho:** los sprites se anclan por los pies, se escalan de forma proporcional a la etapa y el layout, y se limitan para que no se salgan del escenario ni queden tapados por la luna al dormir.
-- **Arte original, UI interactiva:** las imágenes del pack se usan como arte (paneles, botones, corazones, barra de XP, sprites) y encima se construyen botones y estados reales con HTML/CSS. El inventario superpone una cuadrícula interactiva a la ilustración original.
+- **Arte original, UI interactiva:** las imágenes del pack se usan como arte (paneles, botones, corazones, barra de evolución, sprites) y encima se construyen botones y estados reales con HTML/CSS. El inventario superpone una cuadrícula interactiva a la ilustración original.
 - **Pelea con `requestAnimationFrame`:** los peces y el depredador se mueven con posiciones calculadas en píxeles dentro del campo; los toques son botones reales, accesibles por teclado, con feedback visual y sonoro.
-- **Estado y persistencia:** un único estado serializable en `localStorage` (etapa, vida, saciedad, XP, día, inventario, récords). Guardado automático al comer, cazar, dormir, evolucionar, salir y cada 12 s.
+- **Estado y persistencia:** un único estado serializable en `localStorage` (etapa, vida, saciedad, progreso de evolución, día, inventario, récords). Guardado automático al comer, cazar, dormir, evolucionar, salir y cada 12 s.
 - **Audio sin archivos:** efectos generados con osciladores y ruido en Web Audio API; se desbloquean con el primer gesto del usuario y respetan el ajuste de silencio.
 - **Accesibilidad:** botones semánticos, etiquetas `aria`, foco visible, cierre con `Escape`, movimiento por teclado, región `aria-live` para avisos, `prefers-reduced-motion`, áreas táctiles amplias y `touch-action` adecuado.
 - **Detalles de rendimiento:** sprites precargados, animaciones CSS, sin librerías externas y sin peticiones de red más allá de los assets.
@@ -154,10 +154,10 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 Casi todo el balance está en `js/data.js`:
 
 - `CONFIG.foodInterval`, `starveInterval`, daño, curación, cooldown de pelea, inventario máximo.
-- `STAGES`: nombres, descripciones, tiempo de pelea, XP necesaria y fondo.
-- `FISH`: rareza, saciedad, XP, velocidad y peso de aparición.
+- `STAGES`: nombres, descripciones, tiempo de pelea y fondo.
+- `FISH`: rareza, saciedad, velocidad y peso de aparición.
 
-Los umbrales de evolución se leen de `STAGES[*].xpToNext`. La vida se mide en **medios corazones** (0–8) y se representa con los 9 estados de `assets/hearts/`.
+La barra EVO se llena al ganar un combate (atrapar al menos un pez y sobrevivir). La etapa 3 queda en **MAX**. La vida se mide en **medios corazones** (0–8) y se representa con los 9 estados de `assets/hearts/`.
 
 ## Próximos pasos
 

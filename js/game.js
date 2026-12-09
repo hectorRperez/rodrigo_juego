@@ -177,7 +177,7 @@
      ------------------------------------------------------- */
   function freshState() {
     return {
-      v: 1,
+      v: 2,
       stage: 0,
       hp: C.maxHp,
       food: 3,
@@ -189,7 +189,6 @@
       hungerClock: 0,
       starveClock: 0,
       sleepClock: 0,
-      sleepXp: 0,
       totals: {
         fishCaught: 0,
         fishEaten: 0,
@@ -212,14 +211,15 @@
     if (!Number.isFinite(clean.hp) || clean.hp <= 0) clean.hp = C.maxHp;
     clean.hp = clamp(Math.round(clean.hp), 1, C.maxHp);
     clean.food = clamp(Math.round(Number(raw.food)), 0, C.maxFood) || 0;
-    clean.xp = Math.max(0, Number(raw.xp) || 0);
+    const oldEvolutionSystem = Number(raw.v) !== 2;
+    clean.v = 2;
+    clean.xp = oldEvolutionSystem ? 0 : Math.max(0, Number(raw.xp) || 0);
     clean.day = Math.max(1, Math.round(Number(raw.day)) || 1);
     clean.phase = "day";
     clean.fightCd = clamp(Number(raw.fightCd) || 0, 0, 99);
     clean.hungerClock = clamp(Number(raw.hungerClock) || 0, 0, C.foodInterval);
     clean.starveClock = clamp(Number(raw.starveClock) || 0, 0, C.starveInterval);
     clean.sleepClock = 0;
-    clean.sleepXp = 0;
     clean.inventory = Array.isArray(raw.inventory)
       ? raw.inventory
           .map((id) => Number(id))
@@ -1115,10 +1115,9 @@
     state.inventory.splice(index, 1);
     state.food = Math.min(C.maxFood, state.food + fish.food);
     state.totals.fishEaten += 1;
-    addXp(fish.xp);
     play("eat");
-    toast("+" + fish.food + " SACIEDAD | +" + fish.xp + " EVO", "good");
-    setHint("BUEN PROVECHO. COME Y CAZA PARA EVOLUCIONAR.", 3500);
+    toast("+" + fish.food + " SACIEDAD", "good");
+    setHint("BUEN PROVECHO. GANA UN COMBATE PARA EVOLUCIONAR.", 3500);
     persist();
     window.setTimeout(() => {
       render();
@@ -1127,20 +1126,16 @@
   }
 
   function collectFish(fishId) {
-    if (!state) return { xp: 0, stored: false };
+    if (!state) return { stored: false, fish: null };
     const fish = FISH.find((f) => f.id === fishId) || FISH[0];
-    let xp = fish.xp;
     let stored = false;
     if (state.inventory.length < C.maxInventory) {
       state.inventory.push(fish.id);
       stored = true;
-    } else {
-      xp += 1;
     }
     state.totals.fishCaught += 1;
-    addXp(xp);
     persist();
-    return { xp, stored, fish };
+    return { stored, fish };
   }
 
   function heal() {
@@ -1190,7 +1185,6 @@
     savePetState();
     state.phase = "night";
     state.sleepClock = 0;
-    state.sleepXp = 0;
     state.starveClock = 0;
     render();
     toast("DESCANSANDO... LA VIDA SE RECUPERA POCO A POCO.", "good");
@@ -1204,7 +1198,6 @@
     const rested = state.sleepClock;
     state.phase = "day";
     state.sleepClock = 0;
-    state.sleepXp = 0;
     state.day += 1;
     state.starveClock = 0;
     play("wake");
@@ -1217,16 +1210,6 @@
       toast("EL DESCANSO TE DEVOLVIO VIDA.", "good");
     }
     window.setTimeout(tryEvolve, 300);
-  }
-
-  function addXp(amount) {
-    if (!state || amount <= 0) return;
-    state.xp += amount;
-    ui.xpBar.src = D.xpBar(xpBarIndex());
-    ui.xpLabel.textContent = state.stage >= 2 ? "MAX" : "EVO";
-    if (state.stage < 2 && state.xp >= STAGES[state.stage].xpToNext) {
-      scheduleEvolution();
-    }
   }
 
   function scheduleEvolution() {
@@ -1379,12 +1362,6 @@
         state.food = Math.min(C.maxFood, state.food + 1);
         renderFood();
       }
-      if (state.sleepClock === 3 || state.sleepClock === 6) {
-        if (state.sleepXp < 2) {
-          state.sleepXp += 1;
-          addXp(1);
-        }
-      }
       if (state.sleepClock === 4) {
         toast("TOCA LA LUNA PARA DESPERTAR CUANDO QUIERAS.", "good");
       }
@@ -1490,7 +1467,7 @@
       B.predator = null;
       B.spawnCd = 0.35;
       B.predatorCd = 2.4;
-      B.stats = { caught: 0, xp: 0, damage: 0, fled: false, full: false };
+      B.stats = { caught: 0, damage: 0, fled: false, full: false };
 
       ui.overlayBattle.className =
         "overlay overlay--battle stage-" + (state.stage + 1);
@@ -1521,7 +1498,7 @@
       }, 4200);
 
       play("start");
-      setHint("TOCA LOS PECES PARA ATRAPARLOS. ¡CUIDADO CON EL DEPREDADOR!", 5000);
+      setHint("ATRAPA AL MENOS UN PEZ Y SOBREVIVE. ¡CUIDADO CON EL DEPREDADOR!", 5000);
     }
 
     function resize() {
@@ -1643,24 +1620,19 @@
       if (!B.active || entity.dead) return;
       const result = collectFish(entity.fish.id);
       B.stats.caught += 1;
-      B.stats.xp += result.xp;
       if (!result.stored) B.stats.full = true;
       play("catchFish");
       floater(
         entity.x,
         entity.y,
-        result.stored ? "+1 PEZ" : "¡LLENO! +" + result.xp + " EVO",
-        result.stored ? "" : "xp"
+        result.stored ? "+1 PEZ" : "¡INVENTARIO LLENO!",
+        result.stored ? "" : "bad"
       );
-      if (ev) {
-        const rect = ui.overlayBattle.getBoundingClientRect();
-        floater(ev.clientX - rect.left, ev.clientY - rect.top, "+" + result.xp + " EVO", "xp");
-      }
       removeFish(entity, true);
       if (result.stored) {
         setHint("¡BUEN TIRO! LOS PECES VAN AL INVENTARIO.", 2400);
       } else {
-        setHint("INVENTARIO LLENO: LOS PECES EXTRA DAN EXPERIENCIA.", 3000);
+        setHint("INVENTARIO LLENO: LOS PECES EXTRA SE PIERDEN.", 3000);
       }
     }
 
@@ -1735,10 +1707,8 @@
       B.predator = null;
       B.predatorCd = 4.5 + Math.random() * 3;
       entity.el.classList.add("is-hit");
-      B.stats.xp += 1;
-      addXp(1);
       play("levelPoint");
-      floater(entity.x, entity.y, "¡DEFENDIDO! +1 EVO", "xp");
+      floater(entity.x, entity.y, "¡DEFENDIDO!", "xp");
       window.setTimeout(() => entity.el.remove(), 340);
     }
 
@@ -1767,6 +1737,14 @@
       ui.battleFloaters.innerHTML = "";
       closeOverlay("battle");
 
+      const stats = B.stats || { caught: 0, damage: 0, fled: false, full: false };
+      const won = !dead && state.hp > 0 && !stats.fled && stats.caught > 0;
+
+      // El combate ganado desbloquea la evolucion de la etapa actual.
+      if (won && state.stage < 2) {
+        state.xp = STAGES[state.stage].xpToNext;
+      }
+
       state.totals.battles += 1;
       state.fightCd = C.fightCooldown;
       persist();
@@ -1777,25 +1755,37 @@
         return;
       }
 
-      const stats = B.stats || { caught: 0, xp: 0, damage: 0, fled: false, full: false };
-      ui.resultEyebrow.textContent = stats.fled
+      ui.resultEyebrow.textContent = won
+        ? "COMBATE GANADO"
+        : stats.fled
         ? "TE RETIRASTE A TIEMPO"
-        : "LA CACERIA TERMINO";
-      ui.resultTitle.textContent =
-        stats.fled
-          ? "VOLVISTE A CASA"
-          : stats.caught > 0
-          ? "¡BUENA CACERIA!"
-          : "SE TE ESCAPARON";
-      ui.resultTitle.classList.toggle("is-bad", stats.caught === 0 && !stats.fled);
+        : "SIN CAPTURAS";
+      ui.resultTitle.textContent = won
+        ? "¡VICTORIA!"
+        : stats.fled
+        ? "VOLVISTE A CASA"
+        : "SE TE ESCAPARON";
+      ui.resultTitle.classList.toggle("is-bad", !won && !stats.fled);
       ui.resultFish.textContent = String(stats.caught);
-      ui.resultXp.textContent = "+" + stats.xp;
+      ui.resultXp.textContent = won
+        ? (state.stage >= 2 ? "FORMA FINAL" : "LISTA")
+        : "NO";
       ui.resultDamage.textContent = damageText(stats.damage);
-      ui.resultNote.textContent = stats.full
-        ? "INVENTARIO LLENO: LOS PECES EXTRA DIERON EXPERIENCIA. COME O CURATE PARA HACER SITIO."
-        : stats.caught > 0
-        ? "LOS PECES ESTAN EN TU INVENTARIO. TOCALOS PARA COMERTELOS."
-        : "SIGUE INTENTANDOLO. EL DEPREDADOR NO PERDONA.";
+
+      let note;
+      if (won) {
+        note = state.stage >= 2
+          ? "COMBATE GANADO. YA ESTAS EN TU FORMA FINAL."
+          : "COMBATE GANADO. TOCA VOLVER PARA EVOLUCIONAR.";
+        if (stats.full) {
+          note += " INVENTARIO LLENO: LOS PECES EXTRA SE PERDIERON.";
+        }
+      } else if (stats.fled) {
+        note = "TE RETIRASTE. NO HAY EVOLUCION.";
+      } else {
+        note = "NO ATRAPASTE NINGUN PEZ. NO HAY EVOLUCION.";
+      }
+      ui.resultNote.textContent = note;
       openOverlay("result");
     }
 
