@@ -2102,8 +2102,8 @@
      ------------------------------------------------------- */
   function preloadAssets() {
     const sources = [
-      "assets/bg/underwater.png",
-      "assets/bg/land.png",
+      isDesktopLayout ? "assets/bg/land-desktop.png" : "assets/bg/land-phone.png",
+      isDesktopLayout ? "assets/bg/water-desktop.png" : "assets/bg/water-phone.png",
       "assets/bg/battle.png",
       "assets/ui/title.png",
       "assets/ui/btn-start.png",

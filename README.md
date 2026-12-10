@@ -18,7 +18,7 @@ python3 -m http.server 8000
 
 También funciona en GitHub Pages, Netlify, Vercel o cualquier hosting estático. El proyecto incluye un `manifest.webmanifest` para instalarlo como PWA en móvil (añadir a pantalla de inicio).
 
-**Recomendado:** Chrome, Safari o Firefox actuales. La experiencia tiene **dos composiciones**: móvil vertical (390 × 844 de referencia) y escritorio 16:9 con fondos y HUD propios. La versión móvil conserva el diseño original; la de escritorio usa los recursos `Bg 1 pc` y `Bg 2 pc`.
+**Recomendado:** Chrome, Safari o Firefox actuales. La experiencia tiene **dos composiciones**: móvil vertical (390 × 844 de referencia) y escritorio 16:9. Las etapas 1 y 2 usan el fondo del bosque (`Bg 1 phone/pc`) y la etapa 3 el océano azul (`Bg 2 phone/pc`). El título conserva su arte original.
 
 ## Deploy en Vercel
 
@@ -87,9 +87,9 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 
 | Etapa | Criatura | Entorno | Combates para evolucionar |
 | --- | --- | --- | --- |
-| 1 | Tilacino (Evolución 1) | Tierra / volcán | 1 combate ganado |
-| 2 | Espinosaurio (Evolución 2) | Tierra / volcán | 1 combate ganado |
-| 3 | Mosasaurio (Evolución 3) | Océano | Forma final |
+| 1 | Tilacino (Evolución 1) | Jungla (Bg 1) | 1 combate ganado |
+| 2 | Espinosaurio (Evolución 2) | Jungla (Bg 1) | 1 combate ganado |
+| 3 | Mosasaurio (Evolución 3) | Océano (Bg 2) | Forma final |
 
 El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 3`). Si se quiere invertir la narrativa, basta con reordenar el array `STAGES` en `js/data.js` y ajustar los fondos por etapa.
 

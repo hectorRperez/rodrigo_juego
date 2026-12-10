@@ -91,7 +91,7 @@ img {
   position: fixed;
   inset: -4%;
   z-index: 0;
-  background: url("../assets/bg/land.png") center / cover no-repeat;
+  background: url("../assets/bg/land-phone.png") center / cover no-repeat;
   filter: blur(18px) brightness(0.26) saturate(0.7);
   transform: scale(1.06);
   opacity: 0;
@@ -165,12 +165,12 @@ img {
 }
 
 .bg--land {
-  background-image: url("../assets/bg/land.png");
+  background-image: url("../assets/bg/land-phone.png");
   opacity: 0;
 }
 
 .bg--water {
-  background-image: url("../assets/bg/underwater.png");
+  background-image: url("../assets/bg/water-phone.png");
   opacity: 0;
 }
 
