@@ -67,7 +67,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | **INICIAR** | Empieza una partida nueva o continúa la guardada. |
 | **Sol / Luna** | Duerme para recuperar vida y saciedad, o despierta para empezar un nuevo día. |
 | **Curarse** | Consume un pez y recupera 1 corazón. |
-| **Pelear** | Abre la cacería: atrapa al menos un pez y sobrevive al depredador para ganar el combate. |
+| **Pelear** | Abre la cacería: atrapa al menos un pez y sobrevive para ganar. En las etapas 1 y 2 **no toques al tiburón** (pierdes vida); en la etapa 3 tócalo para defenderte. |
 | **Mochila** | Abre el inventario de 10 peces. Toca un pez para comértelo. |
 | **Peces de la barra** | Tócalos para comerlos y recuperar saciedad. |
 | **Mover a la criatura** | Arrástrala o toca el suelo. En escritorio también con **flechas** o **WASD**. |
@@ -78,7 +78,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 
 1. **Movimiento:** la criatura camina por la zona del home con sprites de 4 direcciones y 3 frames por dirección. Se puede arrastrar, tocar el suelo o usar el teclado en escritorio.
 2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad.
-3. **Cacería:** cada pelea dura 20–30 s según la etapa. Atrapa al menos un pez y sobrevive al depredador para ganar; los peces van al inventario y el depredador quita un corazón si no lo tocas a tiempo.
+3. **Cacería:** cada pelea dura 20–30 s según la etapa. Atrapa al menos un pez y sobrevive para ganar. En las etapas 1 y 2 el tiburón es un peligro que no puedes pelear: tocarlo te quita un corazón. En la etapa 3, tocarlo lo ahuyenta.
 4. **Descanso:** al dormir se recuperan corazones y saciedad, y avanza el día. La luna permite despertar antes.
 5. **Evolución:** cada **combate ganado** llena la barra EVO y desbloquea la siguiente evolución: etapa 1 → 2 → 3. La tercera es la forma final. Si no atrapas ningún pez o te retiras, no hay evolución.
 6. **Guardado:** la partida se guarda automáticamente en `localStorage`, incluida la posición y dirección de la criatura. Al morir se borra la partida, pero se conserva el récord personal.

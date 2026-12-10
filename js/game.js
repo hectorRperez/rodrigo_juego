@@ -1476,6 +1476,9 @@
       ui.battleFloaters.innerHTML = "";
       ui.battleTimer.textContent = B.timeLeft + "s";
       ui.battleTimer.classList.remove("is-low");
+      ui.battleHint.textContent = state.stage < 2
+        ? "ATRAPA 1 PEZ Y SOBREVIVE | NO TOQUES AL TIBURON"
+        : "ATRAPA 1 PEZ Y SOBREVIVE | TOCA AL TIBURON PARA DEFENDERTE";
       ui.battleHint.classList.remove("is-hidden");
       ui.battleFlash.classList.remove("is-hit");
       ui.battlePlayer.src = D.stageAsset(state.stage, "fight");
@@ -1672,6 +1675,15 @@
       floater(entity.x, startY + B.H * 0.065, "¡DEPREDADOR!", "bad");
     }
 
+    function battleDamageFx() {
+      ui.battleFlash.classList.remove("is-hit");
+      void ui.battleFlash.offsetWidth;
+      ui.battleFlash.classList.add("is-hit");
+      ui.overlayBattle.classList.remove("is-shaking");
+      void ui.overlayBattle.offsetWidth;
+      ui.overlayBattle.classList.add("is-shaking");
+    }
+
     function updatePredator(dt) {
       const entity = B.predator;
       if (!entity || entity.dead) return;
@@ -1688,15 +1700,15 @@
         B.stats.damage += C.battleDamage;
         hurt(C.battleDamage, "battle");
         if (!B.active) return;
-        ui.battleFlash.classList.remove("is-hit");
-        void ui.battleFlash.offsetWidth;
-        ui.battleFlash.classList.add("is-hit");
-        ui.overlayBattle.classList.remove("is-shaking");
-        void ui.overlayBattle.offsetWidth;
-        ui.overlayBattle.classList.add("is-shaking");
+        battleDamageFx();
         floater(B.W / 2, B.H * 0.62, "¡TE ALCANZO! -1", "bad");
         if (state && state.hp > 0) {
-          setHint("TOCA AL DEPREDADOR ANTES DE QUE TE ALCANCE.", 3500);
+          setHint(
+            state.stage < 2
+              ? "EL TIBURON TE ALCANZO. EN ESTA ETAPA NO PUEDES PELEAR CONTRA EL."
+              : "TOCA AL DEPREDADOR ANTES DE QUE TE ALCANCE.",
+            3500
+          );
         }
       }
     }
@@ -1707,8 +1719,23 @@
       B.predator = null;
       B.predatorCd = 4.5 + Math.random() * 3;
       entity.el.classList.add("is-hit");
-      play("levelPoint");
-      floater(entity.x, entity.y, "¡DEFENDIDO!", "xp");
+
+      if (state.stage < 2) {
+        // Etapas 1 y 2: no se puede pelear contra el tiburon.
+        B.stats.damage += C.battleDamage;
+        hurt(C.battleDamage, "battle");
+        if (!B.active) {
+          entity.el.remove();
+          return;
+        }
+        battleDamageFx();
+        floater(entity.x, entity.y, "¡TE MORDIO! -1", "bad");
+        setHint("NO TOQUES AL TIBURON: EN ESTA ETAPA NO PUEDES PELEAR CONTRA EL.", 3500);
+      } else {
+        // Etapa 3: el mosasaurio si puede defenderse.
+        play("levelPoint");
+        floater(entity.x, entity.y, "¡DEFENDIDO!", "xp");
+      }
       window.setTimeout(() => entity.el.remove(), 340);
     }
 
