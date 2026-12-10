@@ -139,8 +139,8 @@ window.EOW_DATA = (function () {
     },
     sleepNative: [[581, 454], [590, 452], [677, 745]],
     zones: {
-      mobile: { xMin: 0.06, xMax: 0.94, yMin: 0.43, yMax: 0.645, defaultY: 0.645, speed: 210 },
-      desktop: { xMin: 0.05, xMax: 0.95, yMin: 0.50, yMax: 0.74, defaultY: 0.74, speed: 300 },
+      mobile: { xMin: 0.06, xMax: 0.94, yMin: 0.55, yMax: 0.735, defaultY: 0.71, speed: 210 },
+      desktop: { xMin: 0.05, xMax: 0.95, yMin: 0.66, yMax: 0.74, defaultY: 0.74, speed: 300 },
     },
   };
 

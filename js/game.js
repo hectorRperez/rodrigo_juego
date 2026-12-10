@@ -177,7 +177,7 @@
      ------------------------------------------------------- */
   function freshState() {
     return {
-      v: 2,
+      v: 3,
       stage: 0,
       hp: C.maxHp,
       food: 3,
@@ -211,8 +211,10 @@
     if (!Number.isFinite(clean.hp) || clean.hp <= 0) clean.hp = C.maxHp;
     clean.hp = clamp(Math.round(clean.hp), 1, C.maxHp);
     clean.food = clamp(Math.round(Number(raw.food)), 0, C.maxFood) || 0;
-    const oldEvolutionSystem = Number(raw.v) !== 2;
-    clean.v = 2;
+    const rawVersion = Number(raw.v) || 0;
+    const oldEvolutionSystem = rawVersion < 2;
+    const oldWalkLayout = rawVersion < 3;
+    clean.v = 3;
     clean.xp = oldEvolutionSystem ? 0 : Math.max(0, Number(raw.xp) || 0);
     clean.day = Math.max(1, Math.round(Number(raw.day)) || 1);
     clean.phase = "day";
@@ -245,6 +247,9 @@
       };
     } else {
       clean.pet = { x: 0.5, y: defaultPetY(), dir: defaultPetDir(clean.stage) };
+    }
+    if (oldWalkLayout) {
+      clean.pet.y = defaultPetY();
     }
     clean.startedAt = Number(raw.startedAt) || Date.now();
     return clean;

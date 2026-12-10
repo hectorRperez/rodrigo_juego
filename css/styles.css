@@ -802,7 +802,7 @@ img {
    --------------------------------------------------------- */
 .food-hud {
   position: absolute;
-  top: 65.3%;
+  top: 74.5%;
   left: 50%;
   width: 40%;
   transform: translateX(-50%);
@@ -859,7 +859,7 @@ img {
    --------------------------------------------------------- */
 .hotbar-wrap {
   position: absolute;
-  top: 71.4%;
+  top: 80.5%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -963,7 +963,7 @@ img {
 
 .game-hint {
   position: absolute;
-  top: calc(71.4% + var(--u) * 92);
+  top: calc(80.5% + var(--u) * 92);
   left: 50%;
   width: 84%;
   transform: translateX(-50%);
@@ -989,7 +989,7 @@ img {
    --------------------------------------------------------- */
 .toast-stack {
   position: absolute;
-  bottom: calc(2.8% + var(--safe-bottom));
+  bottom: calc(1.5% + var(--safe-bottom));
   left: 50%;
   width: 84%;
   transform: translateX(-50%);
@@ -2263,6 +2263,12 @@ img {
 
   .floater {
     font-size: clamp(12px, 1.8vh, 18px);
+  }
+}
+
+@media (max-width: 899px) and (max-height: 650px) {
+  .game-hint {
+    display: none !important;
   }
 }
 
