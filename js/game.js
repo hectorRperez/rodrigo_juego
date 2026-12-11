@@ -59,6 +59,7 @@
     hearts: $("#hearts"),
     xpBar: $("#xp-bar"),
     xpLabel: $(".xp-label"),
+    evolveNowBtn: $("#btn-evolve-now"),
     pet: $("#pet"),
     petImg: $("#pet-img"),
     zzz: $("#zzz"),
@@ -143,7 +144,6 @@
   let paused = true;
   let activeOverlay = null;
   let gameOverActive = false;
-  let evolutionPending = false;
   let eatingLock = false;
   let healResolved = false;
   let hintTimer = 0;
@@ -473,6 +473,14 @@
     return 6 - xpFilledSegments();
   }
 
+  function evolutionReady() {
+    return (
+      !!state &&
+      state.stage < 2 &&
+      state.xp >= STAGES[state.stage].xpToNext
+    );
+  }
+
   function renderHearts(target) {
     if (!state) return;
     const src = D.hearts(heartsIndex());
@@ -506,7 +514,10 @@
     const cooling = state.fightCd > 0;
     ui.fightCooldown.classList.toggle("is-hidden", !cooling);
     ui.fightCooldown.textContent = cooling ? String(state.fightCd) : "0";
-    ui.fightBtn.classList.toggle("is-disabled", cooling || state.phase === "night");
+    ui.fightBtn.classList.toggle(
+      "is-disabled",
+      cooling || state.phase === "night" || evolutionReady()
+    );
   }
 
   function renderHotbar() {
@@ -972,6 +983,10 @@
 
     renderPet();
 
+    const ready = evolutionReady();
+    ui.evolveNowBtn.classList.toggle("is-hidden", !ready || state.phase === "night");
+    if (ready) ui.hint.classList.add("is-hidden");
+
     renderHearts();
     renderFood();
     renderHotbar();
@@ -989,7 +1004,7 @@
 
     const healDisabled = state.hp >= C.maxHp || state.inventory.length === 0 || state.phase === "night";
     ui.healBtn.classList.toggle("is-disabled", healDisabled);
-    const fightDisabled = state.fightCd > 0 || state.phase === "night";
+    const fightDisabled = state.fightCd > 0 || state.phase === "night" || ready;
     ui.fightBtn.classList.toggle("is-disabled", fightDisabled);
 
     ui.gameParticles.classList.toggle("particles--land", stage.bg === "land");
@@ -1033,7 +1048,6 @@
   function newGame(skipIntro) {
     state = freshState();
     gameOverActive = false;
-    evolutionPending = false;
     eatingLock = false;
     lastPetStage = -1;
     battle.abort();
@@ -1051,7 +1065,6 @@
   function continueGame(saved) {
     state = saved;
     gameOverActive = false;
-    evolutionPending = false;
     eatingLock = false;
     state.phase = "day";
     state.sleepClock = 0;
@@ -1060,12 +1073,13 @@
     syncPetMotionFromState();
     enterGame();
     toast("DIA " + state.day + " | ETAPA " + (state.stage + 1) + ". TU CRIATURA TE ESPERABA.", "good");
-    setHint("BIENVENIDO DE NUEVO. ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA.", 7000);
+    if (evolutionReady()) {
+      toast("ESTAS LISTO PARA EVOLUCIONAR. CURATE PRIMERO SI LO NECESITAS.", "good");
+    } else {
+      setHint("BIENVENIDO DE NUEVO. ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA.", 7000);
+    }
     persist();
     refreshTitle();
-    if (state.stage < 2 && state.xp >= STAGES[state.stage].xpToNext) {
-      scheduleEvolution();
-    }
   }
 
   function showTitle() {
@@ -1216,8 +1230,15 @@
     const healed = healResolved;
     closeOverlay("heal");
     render();
-    if (healed) {
-      setHint("CURADO. RECUERDA QUE CADA PEZ TAMBIEN ALIMENTA.", 4000);
+    if (healed && evolutionReady() && state.hp >= C.maxHp) {
+      window.setTimeout(tryEvolve, 650);
+    } else if (healed) {
+      setHint(
+        evolutionReady()
+          ? "CURADO. PUEDES CURARTE OTRA VEZ O TOCAR EVOLUCIONAR."
+          : "CURADO. RECUERDA QUE CADA PEZ TAMBIEN ALIMENTA.",
+        4500
+      );
     }
   }
 
@@ -1257,33 +1278,22 @@
     pushBest();
     persist();
     toast("DIA " + state.day + " | " + (auto ? "HAS DESPERTADO SOLO." : "HAS DESPERTADO."), "good");
-    setHint("NUEVO DIA. CAZA, COME Y EVOLUCIONA.", 5000);
+    if (evolutionReady()) {
+      toast("YA PUEDES EVOLUCIONAR. TOCA EL BOTON CUANDO ESTES LISTO.", "good");
+    } else {
+      setHint("NUEVO DIA. CAZA, COME Y EVOLUCIONA.", 5000);
+    }
     if (rested >= 4) {
       toast("EL DESCANSO TE DEVOLVIO VIDA.", "good");
     }
-    window.setTimeout(tryEvolve, 300);
-  }
-
-  function scheduleEvolution() {
-    if (evolutionPending) return;
-    evolutionPending = true;
-    window.setTimeout(tryEvolve, 620);
   }
 
   function tryEvolve() {
-    if (!state || state.stage >= 2) {
-      evolutionPending = false;
+    if (!state || state.stage >= 2) return;
+    if (state.xp < STAGES[state.stage].xpToNext) return;
+    if (battle.active || state.phase === "night" || gameOverActive || anyOverlayOpen()) {
       return;
     }
-    if (state.xp < STAGES[state.stage].xpToNext) {
-      evolutionPending = false;
-      return;
-    }
-    if (battle.active || state.phase === "night" || gameOverActive) {
-      evolutionPending = true;
-      return;
-    }
-    evolutionPending = false;
     evolveNow();
   }
 
@@ -1291,7 +1301,6 @@
     if (!state || state.stage >= 2) return;
     state.stage += 1;
     state.xp = 0;
-    state.hp = C.maxHp;
     state.food = C.maxFood;
     state.totals.evolutions += 1;
     const stage = stageData();
@@ -1934,7 +1943,7 @@
       if (won) {
         note = state.stage >= 2
           ? "COMBATE GANADO. YA ESTAS EN TU FORMA FINAL."
-          : "COMBATE GANADO. TOCA VOLVER PARA EVOLUCIONAR.";
+          : "COMBATE GANADO. TOCA VOLVER, CURATE SI LO NECESITAS Y EVOLUCIONA.";
         if (stats.full) {
           note += " INVENTARIO LLENO: LOS PECES EXTRA SE PERDIERON.";
         }
@@ -1991,6 +2000,11 @@
       return;
     }
     if (battle.active) return;
+    if (evolutionReady()) {
+      toast("PRIMERO EVOLUCIONA. TOCA EL BOTON EVOLUCIONAR.", "bad");
+      play("click");
+      return;
+    }
     if (state.fightCd > 0) {
       toast("DESCANSANDO... PUEDES PELEAR EN " + state.fightCd + "S.", "bad");
       play("click");
@@ -2004,8 +2018,11 @@
   function closeResult() {
     closeOverlay("result");
     render();
-    setHint("TOCA UN PEZ PARA COMER O PELEA PARA CONSEGUIR MAS.", 5000);
-    window.setTimeout(tryEvolve, 200);
+    if (evolutionReady()) {
+      toast("COMBATE GANADO. CURATE SI LO NECESITAS Y TOCA EVOLUCIONAR.", "good");
+    } else {
+      setHint("TOCA UN PEZ PARA COMER O PELEA PARA CONSEGUIR MAS.", 5000);
+    }
     persist();
   }
 
@@ -2096,6 +2113,18 @@
     });
 
     ui.healWound.addEventListener("click", applyHeal);
+
+    ui.evolveNowBtn.addEventListener("click", () => {
+      if (!state || battle.active) return;
+      if (state.phase === "night") {
+        toast("DESPIERTA PRIMERO PARA EVOLUCIONAR.", "bad");
+        return;
+      }
+      if (!evolutionReady()) return;
+      Audio.init();
+      play("click");
+      tryEvolve();
+    });
 
     ui.fightBtn.addEventListener("click", () => {
       Audio.init();

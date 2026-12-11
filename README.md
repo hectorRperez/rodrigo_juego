@@ -71,6 +71,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | **Mochila** | Abre el inventario de 10 peces. Toca un pez para comértelo. |
 | **Peces de la barra** | Tócalos para comerlos y recuperar saciedad. |
 | **Mover a la criatura** | Arrástrala o toca el suelo. En escritorio también con **flechas** o **WASD**. |
+| **EVOLUCIONAR** | Aparece al ganar un combate. Puedes curarte una o varias veces; si recuperas toda la vida, la evolución se lanza al cerrar la sutura. También puedes tocar el botón directamente aunque sigas herido. |
 | **?** | Reabre el tutorial en cualquier momento. |
 | **SFX** | Activa o silencia los efectos de sonido. |
 
@@ -80,7 +81,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad.
 3. **Cacería:** cada pelea dura 20–30 s según la etapa. Atrapa al menos un pez y sobrevive para ganar. En las etapas 1 y 2 cruzan varios tiburones: si no los tocas pasan de largo y no te hacen daño; solo te quitan un corazón si los tocas por error. En la etapa 3 aparece un tiburón que puedes defenderte tocándolo.
 4. **Descanso:** al dormir se recuperan corazones y saciedad, y avanza el día. La luna permite despertar antes.
-5. **Evolución:** cada **combate ganado** llena la barra EVO y desbloquea la siguiente evolución: etapa 1 → 2 → 3. La tercera es la forma final. Si no atrapas ningún pez o te retiras, no hay evolución.
+5. **Evolución:** cada **combate ganado** llena la barra EVO y deja disponible el botón **EVOLUCIONAR**. Al volver al home puedes curarte primero, tantas veces como necesites. Si recuperas toda la vida, la evolución se lanza al cerrar la sutura; si sigues herido, puedes seguir curándote o tocar el botón. La evolución ya no restaura vida automáticamente. La secuencia es etapa 1 → 2 → 3 y la tercera es la forma final. Si no atrapas ningún pez o te retiras, no hay evolución.
 6. **Guardado:** la partida se guarda automáticamente en `localStorage`, incluida la posición y dirección de la criatura. Al morir se borra la partida, pero se conserva el récord personal.
 
 ### Etapas
@@ -98,6 +99,12 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 Cuando la mascota está herida, el botiquín abre un primer plano de la herida de su evolución actual. Al tocar la imagen se cambia por la versión suturada, se consume 1 pez y se recupera 1 corazón. Hay variantes **Phone** y **Pc**, y una imagen distinta para Evo 1-2 y para Evo 3.
 
 ![Curacion](docs/screenshots/curacion.png)
+
+### Evolucion pendiente
+
+Tras ganar un combate, la evolución no se lanza automáticamente: vuelves al home con el botón **EVOLUCIONAR** disponible. Puedes curarte varias veces, revisar el inventario o descansar. Si recuperas toda la vida, la evolución comienza al cerrar la sutura; si sigues herido, el botón sigue disponible para evolucionar cuando quieras. La evolución conserva la vida actual, así que curarse antes sí importa.
+
+![Evolucion pendiente](docs/screenshots/evolucion-pendiente.png)
 
 ## Capturas
 

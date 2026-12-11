@@ -798,6 +798,47 @@ img {
 }
 
 /* ---------------------------------------------------------
+   Boton de evolucion pendiente
+   --------------------------------------------------------- */
+.evolve-now {
+  position: absolute;
+  top: calc(10.6% + var(--safe-top));
+  left: 4%;
+  z-index: 36;
+  padding: calc(var(--u) * 7) calc(var(--u) * 10);
+  font-family: "Minecraft", "Courier New", monospace;
+  font-size: calc(var(--u) * 8);
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #2a1710;
+  background: linear-gradient(180deg, #fff0b8 0%, #efc16f 100%);
+  border: 3px solid #1b0e0a;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.28),
+    0 4px 0 #8d4a2f,
+    0 0 calc(var(--u) * 18) rgba(255, 220, 120, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  animation: evolve-now-pulse 1.8s ease-in-out infinite;
+}
+
+.evolve-now:hover {
+  filter: brightness(1.08);
+}
+
+.evolve-now:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #8d4a2f;
+}
+
+@keyframes evolve-now-pulse {
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.08);
+  }
+}
+
+/* ---------------------------------------------------------
    Saciedad
    --------------------------------------------------------- */
 .food-hud {
@@ -2090,6 +2131,12 @@ img {
   .sound-toggle--title {
     top: 3%;
     right: 3%;
+  }
+
+  .evolve-now {
+    top: calc(10.6% + var(--safe-top));
+    left: 2.5%;
+    font-size: clamp(10px, 1.5vh, 14px);
   }
 
   /* ---- HUD ---- */
