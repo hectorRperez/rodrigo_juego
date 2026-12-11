@@ -1444,9 +1444,11 @@
       stageIndex: 0,
       fish: [],
       predator: null,
+      sharks: [],
       W: 0,
       H: 0,
       spawnCd: 0.4,
+      sharkCd: 1.2,
       predatorCd: 2.6,
       hintTimer: 0,
       stats: null,
@@ -1470,7 +1472,9 @@
       B.last = 0;
       B.fish = [];
       B.predator = null;
+      B.sharks = [];
       B.spawnCd = 0.35;
+      B.sharkCd = 1.2;
       B.predatorCd = 2.4;
       B.stats = { caught: 0, damage: 0, fled: false, full: false };
 
@@ -1482,7 +1486,7 @@
       ui.battleTimer.textContent = B.timeLeft + "s";
       ui.battleTimer.classList.remove("is-low");
       ui.battleHint.textContent = state.stage < 2
-        ? "ATRAPA 1 PEZ Y SOBREVIVE | NO TOQUES AL TIBURON"
+        ? "ATRAPA 1 PEZ Y SOBREVIVE | NO TOQUES A LOS TIBURONES"
         : "ATRAPA 1 PEZ Y SOBREVIVE | TOCA AL TIBURON PARA DEFENDERTE";
       ui.battleHint.classList.remove("is-hidden");
       ui.battleFlash.classList.remove("is-hit");
@@ -1496,6 +1500,10 @@
         resize();
         spawnFish(true);
         spawnFish(true);
+        if (state.stage < 2) {
+          spawnSharkHazard(true);
+          spawnSharkHazard(true);
+        }
         B.last = nowMs();
         B.raf = requestAnimationFrame(loop);
       });
@@ -1506,7 +1514,12 @@
       }, 4200);
 
       play("start");
-      setHint("ATRAPA AL MENOS UN PEZ Y SOBREVIVE. ¡CUIDADO CON EL DEPREDADOR!", 5000);
+      setHint(
+        state.stage < 2
+          ? "ATRAPA PECES Y EVITA LOS TIBURONES. SOLO TE HARAN DANO SI LOS TOCAS."
+          : "ATRAPA AL MENOS UN PEZ Y SOBREVIVE. ¡CUIDADO CON EL DEPREDADOR!",
+        5000
+      );
     }
 
     function resize() {
@@ -1534,6 +1547,7 @@
 
       spawn(dt);
       updateFish(dt);
+      updateSharkHazards(dt);
       updatePredator(dt);
       B.raf = requestAnimationFrame(loop);
     }
@@ -1547,9 +1561,17 @@
         if (B.spawnCd < 0.28) B.spawnCd = 0.28;
       }
 
-      B.predatorCd -= dt;
-      if (B.predatorCd <= 0 && !B.predator) {
-        spawnPredator();
+      if (state.stage < 2) {
+        B.sharkCd -= dt;
+        if (B.sharkCd <= 0 && B.sharks.length < 3) {
+          spawnSharkHazard();
+          B.sharkCd = 1.25 + Math.random() * 0.9;
+        }
+      } else {
+        B.predatorCd -= dt;
+        if (B.predatorCd <= 0 && !B.predator) {
+          spawnPredator();
+        }
       }
     }
 
@@ -1644,6 +1666,81 @@
       }
     }
 
+    function spawnSharkHazard(initial) {
+      const fromLeft = Math.random() > 0.5;
+      const speed = B.W * (0.085 + Math.random() * 0.045);
+      const yMin = isDesktopLayout ? 0.27 : 0.29;
+      const yMax = isDesktopLayout ? 0.48 : 0.5;
+      const y = B.H * (yMin + Math.random() * (yMax - yMin));
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className =
+        "battle-predator battle-predator--hazard" + (fromLeft ? " is-flipped" : "");
+      btn.setAttribute("aria-label", "Tiburon. No lo toques: te hara dano.");
+      const img = document.createElement("img");
+      img.src = "assets/enemies/predator.png";
+      img.alt = "";
+      img.draggable = false;
+      btn.appendChild(img);
+
+      const entity = {
+        el: btn,
+        x: initial
+          ? B.W * (0.2 + Math.random() * 0.6)
+          : fromLeft
+          ? -80
+          : B.W + 80,
+        baseY: y,
+        y,
+        vx: fromLeft ? speed : -speed,
+        phase: Math.random() * Math.PI * 2,
+        dead: false,
+      };
+      btn.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        hitSharkHazard(entity);
+      });
+      ui.battleField.appendChild(btn);
+      B.sharks.push(entity);
+      btn.style.left = entity.x + "px";
+      btn.style.top = entity.y + "px";
+    }
+
+    function updateSharkHazards(dt) {
+      for (let i = B.sharks.length - 1; i >= 0; i--) {
+        const entity = B.sharks[i];
+        if (entity.dead) continue;
+        entity.x += entity.vx * dt;
+        entity.y = entity.baseY + Math.sin(B.elapsed * 1.9 + entity.phase) * (B.H * 0.012);
+        entity.el.style.left = entity.x + "px";
+        entity.el.style.top = entity.y + "px";
+        if (entity.x < -120 || entity.x > B.W + 120) {
+          entity.dead = true;
+          entity.el.remove();
+          B.sharks.splice(i, 1);
+        }
+      }
+    }
+
+    function hitSharkHazard(entity) {
+      if (!B.active || entity.dead) return;
+      entity.dead = true;
+      const index = B.sharks.indexOf(entity);
+      if (index >= 0) B.sharks.splice(index, 1);
+      entity.el.classList.add("is-hit");
+      B.stats.damage += C.battleDamage;
+      hurt(C.battleDamage, "battle");
+      if (!B.active) {
+        entity.el.remove();
+        return;
+      }
+      battleDamageFx();
+      floater(entity.x, entity.y, "¡TE MORDIO! -1", "bad");
+      setHint("NO TOQUES A LOS TIBURONES: SOLO TE HACEN DANO SI LOS TOCAS.", 3500);
+      window.setTimeout(() => entity.el.remove(), 340);
+    }
+
     function spawnPredator() {
       const fromLeft = Math.random() > 0.5;
       const btn = document.createElement("button");
@@ -1708,12 +1805,7 @@
         battleDamageFx();
         floater(B.W / 2, B.H * 0.62, "¡TE ALCANZO! -1", "bad");
         if (state && state.hp > 0) {
-          setHint(
-            state.stage < 2
-              ? "EL TIBURON TE ALCANZO. EN ESTA ETAPA NO PUEDES PELEAR CONTRA EL."
-              : "TOCA AL DEPREDADOR ANTES DE QUE TE ALCANCE.",
-            3500
-          );
+          setHint("TOCA AL DEPREDADOR ANTES DE QUE TE ALCANCE.", 3500);
         }
       }
     }
@@ -1724,23 +1816,8 @@
       B.predator = null;
       B.predatorCd = 4.5 + Math.random() * 3;
       entity.el.classList.add("is-hit");
-
-      if (state.stage < 2) {
-        // Etapas 1 y 2: no se puede pelear contra el tiburon.
-        B.stats.damage += C.battleDamage;
-        hurt(C.battleDamage, "battle");
-        if (!B.active) {
-          entity.el.remove();
-          return;
-        }
-        battleDamageFx();
-        floater(entity.x, entity.y, "¡TE MORDIO! -1", "bad");
-        setHint("NO TOQUES AL TIBURON: EN ESTA ETAPA NO PUEDES PELEAR CONTRA EL.", 3500);
-      } else {
-        // Etapa 3: el mosasaurio si puede defenderse.
-        play("levelPoint");
-        floater(entity.x, entity.y, "¡DEFENDIDO!", "xp");
-      }
+      play("levelPoint");
+      floater(entity.x, entity.y, "¡DEFENDIDO!", "xp");
       window.setTimeout(() => entity.el.remove(), 340);
     }
 
@@ -1761,6 +1838,8 @@
       window.clearTimeout(B.hintTimer);
       B.fish.forEach((entity) => entity.el.remove());
       B.fish = [];
+      B.sharks.forEach((entity) => entity.el.remove());
+      B.sharks = [];
       if (B.predator) {
         B.predator.el.remove();
         B.predator = null;
@@ -1834,6 +1913,8 @@
       window.clearTimeout(B.hintTimer);
       B.fish.forEach((entity) => entity.el.remove());
       B.fish = [];
+      B.sharks.forEach((entity) => entity.el.remove());
+      B.sharks = [];
       if (B.predator) {
         B.predator.el.remove();
         B.predator = null;
