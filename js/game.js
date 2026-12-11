@@ -2340,6 +2340,7 @@
       "assets/ui/btn-wake.png",
       "assets/ui/btn-back.png",
       "assets/ui/btn-heal-back.png",
+      "assets/ui/btn-fight-back.png",
       "assets/ui/backpack.png",
       "assets/ui/inventory-open.png",
       "assets/ui/inventory-hotbar.png",
