@@ -1,10 +1,9 @@
 # Evolution of a Warrior
 
-Juego web de supervivencia y evolución hecho con **HTML, CSS y JavaScript vanilla** para el proyecto de desarrollo web / WebJam. La dirección de arte y los recursos provienen del kit entregado en `RECURSOS JUEGO/` y de las pantallas de referencia de `webjam arte final.pdf`.
+Juego web de supervivencia y evolución hecho con **HTML, CSS y JavaScript vanilla** para el proyecto de desarrollo web / WebJam. La dirección de arte proviene del kit original de WebJam; en `assets/` se conservan únicamente los recursos que usa el juego.
 
 > Sobrevive, caza, come, duerme y evoluciona. Empiezas como un tilacino en tierra firme y terminas como un mosasaurio en el fondo del océano.
 
-![Pantalla de inicio](docs/screenshots/titulo.png)
 
 ## Demo rápida
 
@@ -100,29 +99,9 @@ Cuando la vida de la mascota no está completa, se muestra el sprite **Herido** 
 
 El botiquín abre un primer plano de la herida actual. Al tocar la imagen se cambia por la versión suturada, se consume 1 pez y se recupera 1 corazón. Hay variantes **Phone** y **Pc**, y una imagen distinta para Evo 1-2 y para Evo 3. Al recuperar toda la vida, la mascota vuelve a su sprite normal y recupera el movimiento.
 
-| Herida (sin movimiento) | Curacion |
-| --- | --- |
-| ![Herido](docs/screenshots/herido.png) | ![Curacion](docs/screenshots/curacion.png) |
-
 ### Evolucion pendiente
 
 Tras ganar un combate, la evolución no se lanza automáticamente: vuelves al home con el botón **EVOLUCIONAR** disponible. Puedes curarte varias veces, revisar el inventario o descansar. Si recuperas toda la vida, la evolución comienza al cerrar la sutura; si sigues herido, el botón sigue disponible para evolucionar cuando quieras. La evolución conserva la vida actual, así que curarse antes sí importa.
-
-![Evolucion pendiente](docs/screenshots/evolucion-pendiente.png)
-
-## Capturas
-
-| Juego | Inventario |
-| --- | --- |
-| ![Juego](docs/screenshots/juego.png) | ![Inventario](docs/screenshots/inventario.png) |
-
-| Pelea | Evolución |
-| --- | --- |
-| ![Pelea](docs/screenshots/pelea.png) | ![Evolución](docs/screenshots/evolucion.png) |
-
-| Descanso | Escritorio |
-| --- | --- |
-| ![Dormir](docs/screenshots/dormir.png) | ![Escritorio](docs/screenshots/escritorio.png) |
 
 ## Estructura del proyecto
 
@@ -146,8 +125,7 @@ Tras ganar un combate, la evolución no se lanza automáticamente: vuelves al ho
 │   ├── hearts/                 # 9 estados de vida (medio corazón)
 │   ├── xp/                     # 6 estados de la barra de evolución
 │   └── font/Minecraft.ttf      # Fuente pixel original del kit
-├── docs/screenshots/           # Capturas para documentación
-└── RECURSOS JUEGO/             # Kit original (PDF, Bg, Sprites Sheets, heridas y fuente)
+└── README.md
 ```
 
 ## Decisiones técnicas
@@ -187,5 +165,5 @@ La barra EVO se llena al ganar un combate (atrapar al menos un pez y sobrevivir)
 
 ## Créditos
 
-- **Arte, título, corazones, inventario, personajes, sprites de caminata, peces, fondos mobile/desktop y fuente:** kit original de `RECURSOS JUEGO/` (`webjam arte final.pdf`, `Bg/` y `Sprites Sheets/`).
+- **Arte, título, corazones, inventario, personajes, sprites de caminata, peces, fondos mobile/desktop y fuente:** kit original de WebJam, adaptado en `assets/`.
 - **Código, diseño de interacción y efectos de sonido sintetizados:** proyecto de desarrollo web / WebJam.

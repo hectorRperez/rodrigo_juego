@@ -1,6 +1,4 @@
 # Archivos que no necesitan viajar al deployment
-RECURSOS JUEGO/
-docs/
 README.md
 .gitignore
 .DS_Store
