@@ -184,6 +184,8 @@ window.EOW_DATA = (function () {
     DESKTOP_BG,
     walkAsset: (stageIndex, dir, frame) =>
       `assets/player/walk/evo${stageIndex + 1}-${dir}-${frame}.png`,
+    healAsset: (stageIndex, phase, desktop) =>
+      `assets/heal/${phase}-${stageIndex >= 2 ? "evo3" : "evo12"}-${desktop ? "pc" : "phone"}.png`,
     walkFrame: (stageIndex, dir, frame) => WALK[stageIndex][dir][frame - 1],
   };
 })();

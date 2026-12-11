@@ -81,6 +81,7 @@
     titleParticles: $("#title-particles"),
 
     overlayInventory: $("#overlay-inventory"),
+    overlayHeal: $("#overlay-heal"),
     overlayBattle: $("#overlay-battle"),
     overlayResult: $("#overlay-result"),
     overlayEvolve: $("#overlay-evolve"),
@@ -89,6 +90,12 @@
     inventoryGrid: $("#inventory-grid"),
     inventoryCount: $("#inventory-count"),
     inventoryEmpty: $("#inventory-empty"),
+    healPanel: $("#heal-panel"),
+    healTitle: $("#heal-title"),
+    healImg: $("#heal-img"),
+    healWound: $("#btn-heal-wound"),
+    healInstruction: $("#heal-instruction"),
+    healCost: $("#heal-cost"),
     battleField: $("#battle-field"),
     battlePlayer: $("#battle-player"),
     battleHearts: $("#battle-hearts"),
@@ -120,6 +127,7 @@
 
   ui.overlays = {
     inventory: ui.overlayInventory,
+    heal: ui.overlayHeal,
     battle: ui.overlayBattle,
     result: ui.overlayResult,
     evolve: ui.overlayEvolve,
@@ -137,6 +145,7 @@
   let gameOverActive = false;
   let evolutionPending = false;
   let eatingLock = false;
+  let healResolved = false;
   let hintTimer = 0;
   let saveTick = 0;
   let newGameArmed = false;
@@ -353,7 +362,7 @@
     activeOverlay = name;
     paused = true;
     document.body.classList.add("has-overlay");
-    const focusTarget = el.querySelector(".primary-button, .back-button, .inv-slot, button:not([disabled])");
+    const focusTarget = el.querySelector(".heal-wound, .primary-button, .back-button, .inv-slot, button:not([disabled])");
     if (focusTarget && typeof focusTarget.focus === "function") {
       window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 80);
     }
@@ -1143,7 +1152,13 @@
     return { stored, fish };
   }
 
-  function heal() {
+  function setHealImage(phase) {
+    if (!state) return;
+    ui.healImg.src = D.healAsset(state.stage, phase, isDesktopLayout);
+    ui.healImg.alt = phase === "herida" ? "Herida de tu criatura" : "Herida curada";
+  }
+
+  function openHeal() {
     if (!state || battle.active) return;
     if (state.phase === "night") {
       toast("NO PUEDES CURARTE MIENTRAS DUERMES.", "bad");
@@ -1160,18 +1175,50 @@
       return;
     }
 
-    const fishId = state.inventory.shift();
-    const fish = FISH.find((f) => f.id === fishId);
+    healResolved = false;
+    ui.healPanel.classList.remove("is-healed");
+    ui.healTitle.textContent = "HERIDA ABIERTA";
+    ui.healInstruction.textContent = "TOCA LA HERIDA PARA SUTURARLA";
+    const count = state.inventory.length;
+    ui.healCost.textContent =
+      "USA 1 PEZ | " + (count === 1 ? "TIENES 1 PEZ" : "TIENES " + count + " PECES");
+    ui.healWound.disabled = false;
+    setHealImage("herida");
+    play("click");
+    openOverlay("heal");
+  }
+
+  function applyHeal() {
+    if (!state || healResolved) return;
+    if (state.hp >= C.maxHp || state.inventory.length === 0) return;
+
+    healResolved = true;
+    state.inventory.shift();
     state.hp = clamp(state.hp + C.healAmount, 0, C.maxHp);
+    setHealImage("sutura");
+    ui.healPanel.classList.add("is-healed");
+    ui.healTitle.textContent = "HERIDA CURADA";
+    ui.healInstruction.textContent = "TU CRIATURA SE SIENTE MEJOR";
+    const left = state.inventory.length;
+    ui.healCost.textContent =
+      "+1 CORAZON | " + (left === 1 ? "TE QUEDA 1 PEZ" : "TE QUEDAN " + left + " PECES");
+    ui.healWound.disabled = true;
     play("heal");
-    toast("+1 CORAZON | USaste " + (fish ? fish.name : "UN PEZ"), "good");
-    setHint("CURADO. RECUERDA QUE CADA PEZ TAMBIEN ALIMENTA.", 4000);
     ui.pet.classList.remove("is-swapping");
     void ui.pet.offsetWidth;
     ui.pet.classList.add("is-swapping");
     window.setTimeout(() => ui.pet.classList.remove("is-swapping"), 500);
     render();
     persist();
+  }
+
+  function closeHeal() {
+    const healed = healResolved;
+    closeOverlay("heal");
+    render();
+    if (healed) {
+      setHint("CURADO. RECUERDA QUE CADA PEZ TAMBIEN ALIMENTA.", 4000);
+    }
   }
 
   function beginSleep() {
@@ -2045,8 +2092,10 @@
 
     ui.healBtn.addEventListener("click", () => {
       Audio.init();
-      heal();
+      openHeal();
     });
+
+    ui.healWound.addEventListener("click", applyHeal);
 
     ui.fightBtn.addEventListener("click", () => {
       Audio.init();
@@ -2090,6 +2139,9 @@
       const name = closer.dataset.close;
       if (name === "inventory") {
         closeInventory();
+        play("click");
+      } else if (name === "heal") {
+        closeHeal();
         play("click");
       } else if (name === "result") {
         closeResult();
@@ -2142,6 +2194,8 @@
       }
       if (activeOverlay === "inventory") {
         closeInventory();
+      } else if (activeOverlay === "heal") {
+        closeHeal();
       } else if (activeOverlay === "result") {
         closeResult();
       } else if (activeOverlay === "intro") {
@@ -2186,6 +2240,9 @@
         clampPet();
         applyPetPosition();
         renderPet();
+        if (activeOverlay === "heal") {
+          setHealImage(healResolved ? "sutura" : "herida");
+        }
       }
       if (battle.active) battle.resize();
     };
@@ -2241,6 +2298,13 @@
     FISH.forEach((fish) => {
       sources.push(fish.icon);
       sources.push(fish.enemy);
+    });
+    ["evo12", "evo3"].forEach((group) => {
+      ["herida", "sutura"].forEach((phase) => {
+        ["phone", "pc"].forEach((layout) => {
+          sources.push(`assets/heal/${phase}-${group}-${layout}.png`);
+        });
+      });
     });
     sources.forEach((src) => {
       const img = new Image();

@@ -66,7 +66,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | --- | --- |
 | **INICIAR** | Empieza una partida nueva o continúa la guardada. |
 | **Sol / Luna** | Duerme para recuperar vida y saciedad, o despierta para empezar un nuevo día. |
-| **Curarse** | Consume un pez y recupera 1 corazón. |
+| **Curarse** | Si está herida, abre el botiquín, toca la herida para suturarla y consume 1 pez para recuperar 1 corazón. |
 | **Pelear** | Abre la cacería: atrapa al menos un pez y sobrevive para ganar. En las etapas 1 y 2 aparecen **varios tiburones** que solo te quitan vida si los tocas; en la etapa 3 toca al tiburón para defenderte. |
 | **Mochila** | Abre el inventario de 10 peces. Toca un pez para comértelo. |
 | **Peces de la barra** | Tócalos para comerlos y recuperar saciedad. |
@@ -92,6 +92,12 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 | 3 | Mosasaurio (Evolución 3) | Océano (Bg 2) | Forma final |
 
 El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 3`). Si se quiere invertir la narrativa, basta con reordenar el array `STAGES` en `js/data.js` y ajustar los fondos por etapa.
+
+## Curacion
+
+Cuando la mascota está herida, el botiquín abre un primer plano de la herida de su evolución actual. Al tocar la imagen se cambia por la versión suturada, se consume 1 pez y se recupera 1 corazón. Hay variantes **Phone** y **Pc**, y una imagen distinta para Evo 1-2 y para Evo 3.
+
+![Curacion](docs/screenshots/curacion.png)
 
 ## Capturas
 
@@ -123,13 +129,14 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 │   ├── bg/                     # Fondos mobile y fondos 16:9 para desktop
 │   ├── ui/                     # Título, botones, inventario e iconos
 │   ├── player/                 # Base, dormido, herido, pelea y walk frames
+│   ├── heal/                   # Herida y sutura por evolución y layout
 │   ├── fish/                   # Peces de inventario y enemigos de pelea
 │   ├── enemies/                # Depredador
 │   ├── hearts/                 # 9 estados de vida (medio corazón)
 │   ├── xp/                     # 6 estados de la barra de evolución
 │   └── font/Minecraft.ttf      # Fuente pixel original del kit
 ├── docs/screenshots/           # Capturas para documentación
-└── RECURSOS JUEGO/             # Kit original (PDF, Bg mobile/desktop, Sprites Sheets y fuente)
+└── RECURSOS JUEGO/             # Kit original (PDF, Bg, Sprites Sheets, heridas y fuente)
 ```
 
 ## Decisiones técnicas

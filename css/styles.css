@@ -1340,6 +1340,105 @@ img {
 }
 
 /* ---------------------------------------------------------
+   Curacion
+   --------------------------------------------------------- */
+.heal-panel {
+  max-width: calc(var(--u) * 400);
+  text-align: center;
+}
+
+.heal-panel .panel-title {
+  margin-bottom: calc(var(--u) * 10);
+}
+
+.heal-wound {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.heal-wound img {
+  display: block;
+  width: min(58vw, 240px);
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 3px solid #1b0e0a;
+  box-shadow:
+    0 0 0 3px var(--terra),
+    0 calc(var(--u) * 9) 0 rgba(0, 0, 0, 0.32);
+  image-rendering: pixelated;
+  transition: filter 0.25s ease, transform 0.15s ease;
+}
+
+.heal-wound:not(:disabled) img {
+  animation: wound-pulse 2.2s ease-in-out infinite;
+}
+
+.heal-wound:not(:disabled):hover img {
+  transform: scale(1.015);
+}
+
+.heal-wound:disabled {
+  cursor: default;
+}
+
+.heal-panel.is-healed {
+  border-color: #2f7d4a;
+  box-shadow:
+    0 0 0 4px var(--green),
+    0 0 0 8px #1b0e0a,
+    0 14px 0 rgba(0, 0, 0, 0.35);
+}
+
+.heal-panel.is-healed .heal-wound img {
+  box-shadow:
+    0 0 0 3px var(--green),
+    0 calc(var(--u) * 9) 0 rgba(0, 0, 0, 0.32);
+  animation: none;
+}
+
+.heal-panel.is-healed .panel-title {
+  color: #c9ffd6;
+}
+
+@keyframes wound-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
+}
+
+.heal-instruction {
+  margin: calc(var(--u) * 12) 0 0;
+  font-size: calc(var(--u) * 8.2);
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  color: #ffe9c9;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.heal-cost {
+  margin: calc(var(--u) * 6) 0 0;
+  font-size: calc(var(--u) * 7.2);
+  line-height: 1.4;
+  color: #e8b98b;
+}
+
+.heal-panel .back-button--panel {
+  width: calc(var(--u) * 82);
+  margin-top: calc(var(--u) * 24);
+}
+
+@media (max-width: 899px) and (max-height: 650px) {
+  .heal-wound img {
+    width: min(46vw, 190px);
+  }
+}
+
+/* ---------------------------------------------------------
    Pelea
    --------------------------------------------------------- */
 .overlay--battle {
@@ -2124,6 +2223,10 @@ img {
   .pixel-panel {
     width: min(78%, 600px);
     max-width: 600px;
+  }
+
+  .heal-wound img {
+    width: min(100%, 460px);
   }
 
   .panel-eyebrow {
