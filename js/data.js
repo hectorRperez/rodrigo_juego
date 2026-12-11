@@ -138,6 +138,8 @@ window.EOW_DATA = (function () {
       desktop: [210, 210, 200],
     },
     sleepNative: [[581, 454], [590, 452], [677, 745]],
+    hurtWidth: [172, 300, 206], // en unidades de diseno (--u)
+    hurtNative: [[454, 496], [938, 359], [738, 817]],
     zones: {
       mobile: { xMin: 0.06, xMax: 0.94, yMin: 0.55, yMax: 0.735, defaultY: 0.71, speed: 210 },
       desktop: { xMin: 0.05, xMax: 0.95, yMin: 0.66, yMax: 0.74, defaultY: 0.74, speed: 300 },

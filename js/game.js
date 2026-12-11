@@ -619,6 +619,17 @@
         sleeping: true,
       };
     }
+    if (state.hp < C.maxHp) {
+      const hurtNative = D.PET.hurtNative[stage];
+      const width = D.PET.hurtWidth[stage] * unit;
+      return {
+        src: D.stageAsset(stage, "hurt"),
+        width,
+        height: width * (hurtNative[1] / hurtNative[0]),
+        sleeping: false,
+        hurt: true,
+      };
+    }
     const dir = petMotion.dir;
     const frame = clamp(petMotion.frame, 1, 3);
     const native = D.walkFrame(stage, dir, frame);
@@ -629,6 +640,7 @@
       width,
       height: width * (native.h / native.w),
       sleeping: false,
+      hurt: false,
     };
   }
 
@@ -677,9 +689,10 @@
       ui.petImg.src = info.src;
     }
     ui.petImg.style.width = info.width.toFixed(2) + "px";
-    ui.petImg.classList.toggle("is-walk", !info.sleeping);
+    ui.petImg.classList.toggle("is-walk", !info.sleeping && !info.hurt);
+    ui.petImg.classList.toggle("is-hurt-pose", !!info.hurt);
     ui.petImg.alt = "Tu " + STAGES[state.stage].name.toLowerCase();
-    ui.pet.classList.toggle("is-hurt", state.hp <= 4 && !info.sleeping);
+    ui.pet.classList.toggle("is-hurt", !!info.hurt);
     ui.pet.style.setProperty("--pet-h", info.height.toFixed(2) + "px");
     ui.pet.style.setProperty(
       "--shadow-w",
@@ -731,6 +744,7 @@
       !gameOverActive &&
       !battle.active &&
       state.phase === "day" &&
+      state.hp >= C.maxHp &&
       !anyOverlayOpen()
     );
   }
@@ -1038,10 +1052,14 @@
     started = true;
     paused = false;
     document.body.classList.remove("has-overlay");
-    setHint(
-      "ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA. TOCA UN PEZ PARA COMER.",
-      8000
-    );
+    if (state.hp < C.maxHp) {
+      setHint("TU CRIATURA ESTA HERIDA. TOCA EL BOTIQUIN PARA CURARLA.", 8000);
+    } else {
+      setHint(
+        "ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA. TOCA UN PEZ PARA COMER.",
+        8000
+      );
+    }
     render();
   }
 
@@ -1075,6 +1093,8 @@
     toast("DIA " + state.day + " | ETAPA " + (state.stage + 1) + ". TU CRIATURA TE ESPERABA.", "good");
     if (evolutionReady()) {
       toast("ESTAS LISTO PARA EVOLUCIONAR. CURATE PRIMERO SI LO NECESITAS.", "good");
+    } else if (state.hp < C.maxHp) {
+      setHint("TU CRIATURA ESTA HERIDA. TOCA EL BOTIQUIN PARA CURARLA.", 8000);
     } else {
       setHint("BIENVENIDO DE NUEVO. ARRASTRA A TU CRIATURA O TOCA EL SUELO PARA MOVERLA.", 7000);
     }
@@ -1280,6 +1300,8 @@
     toast("DIA " + state.day + " | " + (auto ? "HAS DESPERTADO SOLO." : "HAS DESPERTADO."), "good");
     if (evolutionReady()) {
       toast("YA PUEDES EVOLUCIONAR. TOCA EL BOTON CUANDO ESTES LISTO.", "good");
+    } else if (state.hp < C.maxHp) {
+      setHint("SIGUES HERIDO. TOCA EL BOTIQUIN PARA CURARTE.", 6000);
     } else {
       setHint("NUEVO DIA. CAZA, COME Y EVOLUCIONA.", 5000);
     }
@@ -1369,7 +1391,11 @@
     }
     if (reason === "starve") {
       toast("EL HAMBRE TE DEBILITA. COME UN PEZ CUANTO ANTES.", "bad");
+      if (!battle.active) {
+        setHint("TU CRIATURA ESTA HERIDA. TOCA EL BOTIQUIN PARA CURARLA.", 7000);
+      }
     }
+    if (!battle.active) render();
     persist();
   }
 
@@ -2020,6 +2046,8 @@
     render();
     if (evolutionReady()) {
       toast("COMBATE GANADO. CURATE SI LO NECESITAS Y TOCA EVOLUCIONAR.", "good");
+    } else if (state.hp < C.maxHp) {
+      setHint("TU CRIATURA ESTA HERIDA. TOCA EL BOTIQUIN PARA CURARLA.", 7000);
     } else {
       setHint("TOCA UN PEZ PARA COMER O PELEA PARA CONSEGUIR MAS.", 5000);
     }

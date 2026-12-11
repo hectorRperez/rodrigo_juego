@@ -697,6 +697,10 @@ img {
   cursor: grabbing;
 }
 
+.pet.is-hurt {
+  cursor: default;
+}
+
 .pet-shadow {
   position: absolute;
   left: 50%;
@@ -725,7 +729,8 @@ img {
   pointer-events: auto;
 }
 
-.pet-img.is-walk {
+.pet-img.is-walk,
+.pet-img.is-hurt-pose {
   animation: none;
 }
 

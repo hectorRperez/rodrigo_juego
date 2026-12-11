@@ -77,7 +77,7 @@ Después pulsa **Redeploy** (idealmente con “Clear build cache”). Abre la UR
 
 ### Bucle de juego
 
-1. **Movimiento:** la criatura camina por la zona del home con sprites de 4 direcciones y 3 frames por dirección. Se puede arrastrar, tocar el suelo o usar el teclado en escritorio.
+1. **Movimiento:** la criatura camina por la zona del home con sprites de 4 direcciones y 3 frames por dirección. Se puede arrastrar, tocar el suelo o usar el teclado en escritorio. **Si está herida no se mueve**; usa su sprite `Herido` y vuelve a caminar al recuperar toda la vida.
 2. **Saciedad:** baja poco a poco con el tiempo. Si llega a 0, empiezas a perder vida. Cada pez restaura saciedad.
 3. **Cacería:** cada pelea dura 20–30 s según la etapa. Atrapa al menos un pez y sobrevive para ganar. En las etapas 1 y 2 cruzan varios tiburones: si no los tocas pasan de largo y no te hacen daño; solo te quitan un corazón si los tocas por error. En la etapa 3 aparece un tiburón que puedes defenderte tocándolo.
 4. **Descanso:** al dormir se recuperan corazones y saciedad, y avanza el día. La luna permite despertar antes.
@@ -96,9 +96,13 @@ El orden sigue la numeración de los assets originales (`Evolución 1 → 2 → 
 
 ## Curacion
 
-Cuando la mascota está herida, el botiquín abre un primer plano de la herida de su evolución actual. Al tocar la imagen se cambia por la versión suturada, se consume 1 pez y se recupera 1 corazón. Hay variantes **Phone** y **Pc**, y una imagen distinta para Evo 1-2 y para Evo 3.
+Cuando la vida de la mascota no está completa, se muestra el sprite **Herido** correspondiente a su evolución (`Evolucion 1/2/3 Herido`) y la mascota queda **estática**: no se puede arrastrar ni mover con teclado hasta curarla por completo.
 
-![Curacion](docs/screenshots/curacion.png)
+El botiquín abre un primer plano de la herida actual. Al tocar la imagen se cambia por la versión suturada, se consume 1 pez y se recupera 1 corazón. Hay variantes **Phone** y **Pc**, y una imagen distinta para Evo 1-2 y para Evo 3. Al recuperar toda la vida, la mascota vuelve a su sprite normal y recupera el movimiento.
+
+| Herida (sin movimiento) | Curacion |
+| --- | --- |
+| ![Herido](docs/screenshots/herido.png) | ![Curacion](docs/screenshots/curacion.png) |
 
 ### Evolucion pendiente
 
@@ -150,7 +154,7 @@ Tras ganar un combate, la evolución no se lanza automáticamente: vuelves al ho
 
 - **Sin frameworks ni build:** scripts clásicos (`data.js`, `audio.js`, `game.js`) para que funcione incluso abriendo el archivo directamente, sin depender de un servidor para módulos ES.
 - **Dos layouts reales:** móvil vertical con base de 390 px y escritorio 16:9 con base de 960 px. La variable `--u` cambia de escala según el layout; el HUD, los paneles y los sprites se reposicionan con CSS. La versión móvil conserva el diseño original.
-- **Movimiento del personaje:** 36 frames direccionales (`front`, `back`, `left`, `right` × 3) precargados por etapa. El movimiento usa `requestAnimationFrame`, limita la criatura a la zona caminable y conserva su posición/dirección en el guardado. En móvil se arrastra o se toca el suelo; en escritorio se suman flechas/WASD y clic en el suelo.
+- **Movimiento del personaje:** 36 frames direccionales (`front`, `back`, `left`, `right` × 3) precargados por etapa. El movimiento usa `requestAnimationFrame`, limita la criatura a la zona caminable y conserva su posición/dirección en el guardado. En móvil se arrastra o se toca el suelo; en escritorio se suman flechas/WASD y clic en el suelo. Cuando la vida no está completa se usa el sprite `Herido` y el movimiento queda bloqueado hasta curarse por completo.
 - **Escalado por altura y ancho:** los sprites se anclan por los pies, se escalan de forma proporcional a la etapa y el layout, y se limitan para que no se salgan del escenario ni queden tapados por la luna al dormir.
 - **Arte original, UI interactiva:** las imágenes del pack se usan como arte (paneles, botones, corazones, barra de evolución, sprites) y encima se construyen botones y estados reales con HTML/CSS. El inventario superpone una cuadrícula interactiva a la ilustración original.
 - **Pelea con `requestAnimationFrame`:** los peces y el depredador se mueven con posiciones calculadas en píxeles dentro del campo; los toques son botones reales, accesibles por teclado, con feedback visual y sonoro.
